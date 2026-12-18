@@ -1,0 +1,3854 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>像素地牢單字冒險：12關卡第一人稱地牢挑戰</title>
+  <meta name="claude:search" content="A first-person pixel-art dungeon vocabulary game in Traditional Chinese. Players see a Chinese word and pick the matching English word from three choices to attack monsters across 12 stages with bosses and treasure chests. Features combo multipliers, a countdown timer with critical hits, hint and freeze skills, pronunciation, and a mistake review at the end.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --pixel-bg: #120f1d;
+      --pixel-panel: #1f1a30;
+      --pixel-border: #6b5b95;
+      --pixel-accent: #f6bd60;
+      --pixel-hp: #ef476f;
+      --pixel-ok: #06d6a0;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--pixel-bg);
+      background-image:
+        radial-gradient(circle at 50% 15%, rgba(107, 91, 149, 0.25), transparent 55%),
+        linear-gradient(to bottom, #0d0a14, #171224);
+      color: #f8f7ff;
+      font-family: 'Noto Sans TC', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', 'Noto Sans TC', monospace;
+    }
+
+    /* 復古像素邊框與陰影 */
+    .pixel-box {
+      background-color: var(--pixel-panel);
+      border: 4px solid #8c7ae6;
+      box-shadow:
+        inset -4px -4px 0px rgba(0, 0, 0, 0.45),
+        inset 4px 4px 0px rgba(255, 255, 255, 0.12),
+        0 6px 0px #0b0812;
+      border-radius: 6px;
+    }
+
+    .pixel-box-dark {
+      background-color: #151122;
+      border: 3px solid #4a3f6b;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+      border-radius: 6px;
+    }
+
+    .pixel-btn {
+      border: 3px solid #d8d2ff;
+      box-shadow:
+        inset -3px -3px 0px rgba(0, 0, 0, 0.35),
+        inset 3px 3px 0px rgba(255, 255, 255, 0.25),
+        0 4px 0px #0c0914;
+      border-radius: 6px;
+      transition: transform 0.08s steps(2), filter 0.12s steps(2);
+      cursor: pointer;
+    }
+
+    .pixel-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .pixel-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow:
+        inset -2px -2px 0px rgba(0, 0, 0, 0.35),
+        0 1px 0px #0c0914;
+    }
+
+    .pixel-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* 像素動畫 */
+    @keyframes floatIdle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes shakeHit {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px) rotate(-2deg); }
+      40% { transform: translateX(10px) rotate(2deg); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+
+    @keyframes slashFlash {
+      0% { opacity: 0; transform: scale(0.7) rotate(-15deg); }
+      40% { opacity: 1; transform: scale(1.1) rotate(0deg); }
+      100% { opacity: 0; transform: scale(1.25) rotate(12deg); }
+    }
+
+    @keyframes screenFlashRed {
+      0% {
+        opacity: 0;
+        box-shadow: inset 0 0 0 rgba(239, 68, 68, 0);
+      }
+      25% {
+        opacity: 1;
+        box-shadow: inset 0 0 90px rgba(248, 113, 113, 0.78);
+      }
+      65% {
+        opacity: 0.75;
+        box-shadow: inset 0 0 65px rgba(239, 68, 68, 0.45);
+      }
+      100% {
+        opacity: 0;
+        box-shadow: inset 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+
+    @keyframes enemyLungeAttack {
+      0% { transform: translate(0, 0) scale(1); }
+      35% { transform: translate(0, 26px) scale(1.22); }
+      65% { transform: translate(-8px, 14px) scale(1.12); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    @keyframes enemyWavePulse {
+      0% { opacity: 0.9; transform: scale(0.55); }
+      100% { opacity: 0; transform: scale(1.55); }
+    }
+
+    @keyframes goblinDaggerBlitz {
+      0% { opacity: 0; transform: translate(0, 10px) scale(0.5) rotate(-35deg); }
+      35% { opacity: 1; transform: translate(-18px, -12px) scale(1.25) rotate(12deg); }
+      75% { opacity: 0.95; transform: translate(22px, 14px) scale(1.35) rotate(28deg); }
+      100% { opacity: 0; transform: translate(35px, 26px) scale(1.5) rotate(45deg); }
+    }
+
+    @keyframes skeletonBoneSlash {
+      0% { opacity: 0; transform: scale(0.6) rotate(-25deg); }
+      40% { opacity: 1; transform: scale(1.2) rotate(6deg); }
+      100% { opacity: 0; transform: scale(1.55) rotate(22deg); }
+    }
+
+    @keyframes handClawRift {
+      0% { opacity: 0; transform: scale(0.55) skewX(0deg); }
+      35% { opacity: 1; transform: scale(1.22) skewX(-8deg); }
+      100% { opacity: 0; transform: scale(1.6) skewX(6deg); }
+    }
+
+    @keyframes chestRuneZap {
+      0% { opacity: 0; transform: scale(0.5) rotate(0deg); }
+      40% { opacity: 1; transform: scale(1.25) rotate(90deg); }
+      100% { opacity: 0; transform: scale(1.65) rotate(180deg); }
+    }
+
+    @keyframes bossMegaBlast {
+      0% { opacity: 0; transform: scale(0.35) rotate(-18deg); filter: brightness(1.4); }
+      35% { opacity: 1; transform: scale(1.18) rotate(4deg); filter: brightness(1.8); }
+      70% { opacity: 0.95; transform: scale(1.38) rotate(-4deg); filter: brightness(1.3); }
+      100% { opacity: 0; transform: scale(1.75) rotate(8deg); filter: brightness(1); }
+    }
+
+    @keyframes bossScreenQuake {
+      0%, 100% { transform: translate(0, 0) scale(1); box-shadow: inset 0 0 0 rgba(236, 72, 153, 0); }
+      20% { transform: translate(-8px, 6px) scale(1.02); box-shadow: inset 0 0 75px rgba(244, 63, 94, 0.85); }
+      45% { transform: translate(8px, -6px) scale(1.03); box-shadow: inset 0 0 90px rgba(250, 204, 21, 0.65); }
+      70% { transform: translate(-6px, -4px) scale(1.01); box-shadow: inset 0 0 65px rgba(192, 132, 252, 0.8); }
+    }
+
+    @keyframes leftBladeSwing {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      35% { transform: translate(26px, -24px) rotate(28deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    @keyframes rightBladeSwing {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      35% { transform: translate(-26px, -24px) rotate(-28deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    .anim-idle {
+      animation: floatIdle 2.2s steps(4) infinite;
+    }
+
+    .anim-shake {
+      animation: shakeHit 0.42s steps(4);
+    }
+
+    .anim-slash {
+      animation: slashFlash 0.45s steps(5) forwards;
+    }
+
+    .anim-hurt-screen {
+      animation: screenFlashRed 0.45s steps(4);
+    }
+
+    .anim-enemy-lunge {
+      animation: enemyLungeAttack 0.46s steps(4);
+    }
+
+    .anim-enemy-wave {
+      animation: enemyWavePulse 0.48s steps(5) forwards;
+    }
+
+    .anim-fx-goblin {
+      animation: goblinDaggerBlitz 0.52s steps(5) forwards;
+    }
+
+    .anim-fx-skeleton {
+      animation: skeletonBoneSlash 0.56s steps(5) forwards;
+    }
+
+    .anim-fx-hand {
+      animation: handClawRift 0.58s steps(5) forwards;
+    }
+
+    .anim-fx-chest {
+      animation: chestRuneZap 0.54s steps(5) forwards;
+    }
+
+    .anim-boss-blast {
+      animation: bossMegaBlast 0.72s steps(6) forwards;
+    }
+
+    .anim-boss-quake {
+      animation: bossScreenQuake 0.68s steps(5);
+    }
+
+    .anim-blade-left {
+      animation: leftBladeSwing 0.36s steps(4);
+    }
+
+    .anim-blade-right {
+      animation: rightBladeSwing 0.36s steps(4);
+    }
+
+    /* 掃描線質感 */
+    .scanlines {
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0),
+        rgba(255, 255, 255, 0) 50%,
+        rgba(0, 0, 0, 0.16) 50%,
+        rgba(0, 0, 0, 0.16)
+      );
+      background-size: 100% 4px;
+      pointer-events: none;
+    }
+
+    /* 手繪草圖風格：怪物周圍橢圓單字氣泡與下方血條膠囊 */
+    .oval-choice-bubble {
+      border-radius: 9999px;
+      border: 3px solid #f6bd60;
+      background: rgba(18, 14, 31, 0.92);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.2),
+        0 4px 0 rgba(8, 6, 15, 0.85);
+      transition: transform 0.1s steps(2), background-color 0.12s steps(2), border-color 0.12s steps(2);
+      cursor: pointer;
+    }
+
+    .oval-choice-bubble:hover:not(:disabled) {
+      transform: scale(1.04);
+      background: rgba(55, 41, 96, 0.96);
+      border-color: #fde68a;
+    }
+
+    .oval-choice-bubble:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .oval-choice-bubble:disabled {
+      cursor: not-allowed;
+    }
+
+    .sketch-pill-bar {
+      border-radius: 9999px;
+      border: 3px solid #a78bfa;
+      background: rgba(15, 11, 26, 0.92);
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.75),
+        0 4px 0 rgba(8, 6, 15, 0.85);
+    }
+
+    /* ===== 新增：連擊、計時、浮動傷害、技能 ===== */
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.6); }
+      15% { opacity: 1; transform: translate(-50%, -6px) scale(1.25); }
+      70% { opacity: 1; transform: translate(-50%, -40px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -70px) scale(0.9); }
+    }
+    .float-text {
+      position: absolute;
+      left: 50%;
+      pointer-events: none;
+      font-family: 'Press Start 2P', 'Noto Sans TC', monospace;
+      text-shadow: 3px 3px 0 #090710, -2px -2px 0 #090710, 2px -2px 0 #090710, -2px 2px 0 #090710;
+      animation: floatUp 1s steps(10) forwards;
+      white-space: nowrap;
+      z-index: 35;
+    }
+
+    @keyframes comboPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.35) rotate(-4deg); }
+      100% { transform: scale(1); }
+    }
+    .combo-pop { animation: comboPop 0.3s steps(3); }
+
+    @keyframes comboFire {
+      0%, 100% { box-shadow: 0 0 6px rgba(251, 146, 60, 0.6), inset 0 0 6px rgba(251, 191, 36, 0.4); }
+      50% { box-shadow: 0 0 16px rgba(239, 68, 68, 0.9), inset 0 0 10px rgba(251, 191, 36, 0.7); }
+    }
+    .combo-hot { animation: comboFire 0.6s steps(3) infinite; }
+
+    .timer-track {
+      height: 10px;
+      border-radius: 9999px;
+      background: #0b0814;
+      border: 2px solid #4a3f6b;
+      overflow: hidden;
+    }
+    .timer-fill {
+      height: 100%;
+      background-image: repeating-linear-gradient(90deg, rgba(0,0,0,0.25) 0 6px, transparent 6px 12px);
+      transition: width 0.1s linear, background-color 0.2s steps(2);
+    }
+
+    @keyframes lowHpPulse {
+      0%, 100% { box-shadow: inset 0 0 0 rgba(239, 68, 68, 0); }
+      50% { box-shadow: inset 0 0 60px rgba(239, 68, 68, 0.45); }
+    }
+    .low-hp-warn { animation: lowHpPulse 1.1s steps(4) infinite; }
+
+    @keyframes bannerPop {
+      0% { transform: scale(0.4); opacity: 0; }
+      30% { transform: scale(1.2); opacity: 1; }
+      75% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(1.1); opacity: 0; }
+    }
+    .crit-banner { animation: bannerPop 0.9s steps(6) forwards; }
+
+    @keyframes optionCorrect {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    .bubble-correct {
+      background: rgba(6, 95, 70, 0.95) !important;
+      border-color: #6ee7b7 !important;
+      color: #ecfdf5 !important;
+      animation: optionCorrect 0.35s steps(3);
+      opacity: 1 !important;
+    }
+    .bubble-wrong {
+      background: rgba(127, 29, 29, 0.95) !important;
+      border-color: #fca5a5 !important;
+      color: #fee2e2 !important;
+      opacity: 1 !important;
+      animation: shakeHit 0.35s steps(4);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 md:p-6">
+  <div id="app" class="max-w-5xl mx-auto flex flex-col gap-3 sm:gap-4">
+    <!-- 上方兩排收合開關列 -->
+    <div class="flex items-center justify-between gap-2">
+      <button
+        id="toggleTopTwoRowsBtn"
+        type="button"
+        aria-expanded="false"
+        class="pixel-btn px-3.5 py-1.5 bg-purple-800 text-amber-200 font-bold text-xs flex items-center gap-2"
+      >
+        <span id="topTwoRowsArrow">▾</span>
+        <span id="topTwoRowsSummary">展開狀態與關卡路線（關卡 1 / 12・積分 0）</span>
+      </button>
+    </div>
+
+    <!-- 可收合的上方兩排區塊（頂部狀態工具列 + 關卡路線列） -->
+    <div id="topTwoRowsCollapse" class="hidden flex flex-col gap-3 sm:gap-4">
+      <!-- 頂部狀態與工具列 -->
+      <header
+        id="topBarPanel"
+        class="w-full pixel-box px-3 py-2.5 sm:px-5 sm:py-3 flex flex-wrap items-center justify-between gap-2"
+      >
+        <div class="flex items-center gap-2.5">
+          <span class="inline-block w-3.5 h-3.5 bg-amber-400 border-2 border-amber-100 rotate-45"></span>
+          <h1 class="font-pixel text-xs sm:text-base md:text-lg text-amber-300 tracking-wide">
+            像素地牢單字冒險
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+          <div id="stageBadge" class="px-2.5 py-1 rounded bg-purple-950/90 border-2 border-purple-400 font-bold text-purple-200">
+            關卡：1 / 12
+          </div>
+          <div id="scoreBadge" class="px-2.5 py-1 rounded bg-amber-950/90 border-2 border-amber-400 font-bold text-amber-300">
+            積分：0
+          </div>
+          <button
+            id="difficultyCycleBtn"
+            type="button"
+            class="pixel-btn px-2.5 py-1 bg-emerald-800 text-emerald-100 font-bold text-xs"
+            title="點擊切換難易度並從第 1 關重新開始"
+          >
+            ⚔️ 難度：普通
+          </button>
+          <button
+            id="openRulesBtn"
+            type="button"
+            class="pixel-btn px-2.5 py-1 bg-amber-600 text-slate-950 font-bold text-xs"
+          >
+            📜 規則
+          </button>
+          <button
+            id="soundToggleBtn"
+            type="button"
+            class="pixel-btn px-2.5 py-1 bg-indigo-700 text-amber-200 font-bold text-xs"
+            aria-label="切換音效"
+          >
+            🔊 8-Bit 音效：開
+          </button>
+          <button
+            id="restartTopBtn"
+            type="button"
+            class="pixel-btn px-2.5 py-1 bg-rose-800 text-rose-100 font-bold text-xs"
+          >
+            ↺ 重置
+          </button>
+        </div>
+      </header>
+
+      <!-- 頂部水平關卡節點連線列（對應手繪草圖上方 ① --- ② --- ④ --- ⑦ --- ⑫ 風格） -->
+      <section class="pixel-box-dark px-3 py-2.5">
+        <div class="flex items-center justify-between text-[11px] sm:text-xs text-slate-300 mb-2">
+          <span>地下城關卡路線（純關卡制・無移動操作・共 12 關）</span>
+          <span id="progressText" class="text-amber-300 font-bold">0 / 12 通關</span>
+        </div>
+        <div id="stageNodeTrack" class="flex items-center justify-between gap-1 overflow-x-auto pb-1">
+          <!-- 由 JS 渲染水平關卡節點與連線 -->
+        </div>
+      </section>
+    </div>
+
+    <!-- 主遊戲容器 -->
+    <main id="gameContainer" class="flex flex-col gap-3 sm:gap-4">
+      <!-- 關卡遊玩畫面（依手繪草圖配置：第一人稱石磚火把走廊 + 中央怪物 + 周圍橢圓單字氣泡 + 下方血條） -->
+      <section id="playScreen" class="flex flex-col gap-3 sm:gap-4">
+        <!-- 單字題目列 -->
+        <div class="pixel-box p-3 sm:p-3.5">
+          <div class="pixel-box-dark px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-amber-300 font-bold">中文單字：</span>
+              <span id="chinesePrompt" class="text-base sm:text-xl font-black text-white tracking-wider">勇敢的</span>
+              <span id="chinesePosHint" class="text-xs text-purple-300 font-bold">(adj.)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div id="comboBadge" class="px-2.5 py-1 rounded-full bg-slate-900 border-2 border-slate-600 font-pixel text-[10px] text-slate-400">
+                COMBO x0
+              </div>
+              <span class="hidden md:inline text-[11px] text-slate-300">按 1 / 2 / 3 作答・H 提示・F 凍結</span>
+            </div>
+          </div>
+          <!-- 答題倒數計時條 -->
+          <div class="mt-2 flex items-center gap-2">
+            <span class="text-[11px] font-bold text-sky-300 shrink-0">⏳</span>
+            <div class="timer-track flex-1">
+              <div id="timerFill" class="timer-fill bg-sky-400" style="width: 100%"></div>
+            </div>
+            <span id="timerText" class="font-pixel text-[10px] text-sky-200 w-10 text-right">10.0</span>
+          </div>
+        </div>
+
+        <!-- 第一人稱地下城核心畫面區 -->
+        <div id="fpvViewport" class="pixel-box-dark relative min-h-[400px] sm:min-h-[470px] overflow-hidden flex flex-col justify-between p-3 sm:p-5">
+          <canvas id="dungeonCanvas" class="absolute inset-0 w-full h-full"></canvas>
+          <!-- 玩家受傷淡紅色扣血畫面遮罩 -->
+          <div
+            id="playerHurtTint"
+            class="hidden z-20 absolute inset-0 pointer-events-none"
+            style="background: radial-gradient(circle at center, rgba(248, 113, 113, 0.14) 30%, rgba(239, 68, 68, 0.38) 100%);"
+          ></div>
+          <div class="scanlines absolute inset-0"></div>
+
+          <!-- 畫面上方：關卡與目標資訊 -->
+          <div class="relative z-10 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="stageTypeTag" class="px-2.5 py-1 rounded text-xs font-bold border bg-black/80 text-amber-300 border-amber-400">
+                第 1 關・小怪
+              </span>
+              <span id="stageTitleTag" class="px-2.5 py-1 rounded text-xs font-bold bg-black/80 text-slate-100 border border-slate-500/70">
+                苔蘚走廊
+              </span>
+            </div>
+
+            <div class="relative z-10 flex items-center gap-2">
+              <button
+                id="nextStageBtn"
+                type="button"
+                class="hidden pixel-btn px-4 py-1.5 bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm animate-bounce"
+              >
+                前往下一關 →
+              </button>
+              <button
+                id="pickupLootBtn"
+                type="button"
+                class="hidden pixel-btn px-4 py-1.5 bg-amber-300 text-slate-950 font-black text-xs sm:text-sm animate-bounce"
+              >
+                🎁 撿起掉落道具
+              </button>
+              <div class="px-3 py-1 rounded-full bg-black/80 border border-amber-300/60 text-xs font-bold text-amber-200">
+                🎯 目標：<span id="targetNameInline">史萊姆魔物</span>（<span id="targetHpInline">45/45</span>）
+              </div>
+            </div>
+          </div>
+
+          <!-- 畫面中央：怪物與戰鬥提示 -->
+          <div class="relative z-10 mt-1 mb-auto py-1 flex flex-col items-center justify-start min-h-[155px] sm:min-h-[180px]">
+            <div
+              id="battleLogBanner"
+              class="max-w-md text-center bg-slate-950/92 border-2 border-purple-400/85 rounded-xl px-3.5 py-1.5 text-[11px] sm:text-xs text-amber-100 font-bold shadow-lg"
+            >
+              選出正確的英文單字攻擊！
+            </div>
+            <!-- 怪物血條 -->
+            <div class="mt-2 w-56 sm:w-72">
+              <div class="flex items-center justify-between text-[10px] font-bold mb-0.5">
+                <span id="enemyHpName" class="text-rose-200 drop-shadow">史萊姆</span>
+                <span id="enemyHpText" class="font-pixel text-[9px] text-rose-100">40/40</span>
+              </div>
+              <div class="h-3 rounded-full bg-black/85 border-2 border-rose-900 overflow-hidden relative">
+                <div id="enemyHpLag" class="absolute inset-y-0 left-0 bg-amber-200/80 transition-all duration-700" style="width:100%"></div>
+                <div id="enemyHpBar" class="absolute inset-y-0 left-0 bg-gradient-to-r from-red-700 to-rose-400 transition-all duration-150" style="width:100%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 浮動傷害數字圖層 -->
+          <div id="floatLayer" class="absolute inset-0 pointer-events-none z-30"></div>
+
+          <!-- 暴擊 / 連擊大字橫幅 -->
+          <div id="critBanner" class="hidden absolute inset-x-0 top-[30%] z-30 flex justify-center pointer-events-none">
+            <span id="critBannerText" class="font-pixel text-xl sm:text-3xl text-amber-300" style="text-shadow:4px 4px 0 #7f1d1d, -2px -2px 0 #090710;">CRITICAL!</span>
+          </div>
+
+          <!-- 畫面中下方：三個並排的英文單字選項（靠近下方血條與雙手區，可蓋過手部） -->
+          <div class="relative z-30 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 mt-auto -mb-12 sm:-mb-16 pb-1">
+            <div id="bubbleSlot0" class="flex justify-center"></div>
+            <div id="bubbleSlot1" class="flex justify-center"></div>
+            <div id="bubbleSlot2" class="flex justify-center"></div>
+          </div>
+
+          <!-- 攻擊斬擊特效 -->
+          <div id="slashOverlay" class="hidden z-20 absolute inset-0 flex items-center justify-center pointer-events-none">
+            <svg class="w-36 h-36 text-amber-300 drop-shadow-[0_0_12px_rgba(251,191,36,0.9)]" viewBox="0 0 100 100" fill="none">
+              <path d="M15 85 L85 15" stroke="currentColor" stroke-width="8" stroke-linecap="square" />
+              <path d="M25 88 L88 25" stroke="#fff" stroke-width="3" stroke-linecap="square" />
+              <path d="M70 15 L85 15 L85 30" stroke="#f43f5e" stroke-width="5" />
+            </svg>
+          </div>
+
+          <!-- 怪物攻擊衝擊波特效 -->
+          <div id="enemyAttackOverlay" class="hidden z-20 absolute inset-0 flex items-center justify-center pointer-events-none">
+            <svg class="w-44 h-44 text-rose-500 drop-shadow-[0_0_16px_rgba(244,63,94,0.9)]" viewBox="0 0 120 120" fill="none">
+              <circle cx="60" cy="60" r="38" stroke="currentColor" stroke-width="6" stroke-dasharray="14 8" />
+              <circle cx="60" cy="60" r="22" stroke="#fda4af" stroke-width="4" />
+              <path d="M26 32 L46 46 M94 32 L74 46 M22 76 L44 68 M98 76 L76 68" stroke="#fb7185" stroke-width="5" stroke-linecap="square" />
+            </svg>
+          </div>
+
+          <!-- 哥布林專屬攻擊特效：雙十字毒刃突刺 -->
+          <div id="goblinAttackOverlay" class="hidden z-20 absolute inset-0 flex items-center justify-center pointer-events-none">
+            <svg class="w-48 h-48 drop-shadow-[0_0_16px_rgba(74,222,128,0.95)]" viewBox="0 0 140 140" fill="none">
+              <path d="M24 114 L112 26" stroke="#4ade80" stroke-width="7" stroke-linecap="square" />
+              <path d="M36 122 L124 34" stroke="#dcfce7" stroke-width="3" stroke-linecap="square" />
+              <path d="M92 22 L116 24 L114 48" stroke="#facc15" stroke-width="5" />
+              <path d="M116 112 L34 30" stroke="#22c55e" stroke-width="6" stroke-linecap="square" />
+              <path d="M52 26 L30 28 L32 50" stroke="#86efac" stroke-width="4" />
+            </svg>
+          </div>
+
+          <!-- 骷髏怪專屬攻擊特效：幽魂白骨巨斬 -->
+          <div id="skeletonAttackOverlay" class="hidden z-20 absolute inset-0 flex items-center justify-center pointer-events-none">
+            <svg class="w-52 h-52 drop-shadow-[0_0_18px_rgba(226,232,240,0.95)]" viewBox="0 0 140 140" fill="none">
+              <path d="M22 36 C54 20, 94 34, 118 76" stroke="#f8fafc" stroke-width="8" stroke-linecap="square" />
+              <path d="M18 52 C52 38, 88 54, 112 94" stroke="#94a3b8" stroke-width="5" stroke-linecap="square" />
+              <circle cx="34" cy="40" r="9" fill="#e2e8f0" stroke="#1e293b" stroke-width="3" />
+              <circle cx="106" cy="84" r="9" fill="#e2e8f0" stroke="#1e293b" stroke-width="3" />
+              <path d="M64 16 L70 30 L84 24" stroke="#38bdf8" stroke-width="4" />
+            </svg>
+          </div>
+
+          <!-- 手手怪專屬攻擊特效：暗影五指撕裂抓痕 -->
+          <div id="handAttackOverlay" class="hidden z-20 absolute inset-0 flex items-center justify-center pointer-events-none">
+            <svg class="w-52 h-52 drop-shadow-[0_0_18px_rgba(192,132,252,0.95)]" viewBox="0 0 140 140" fill="none">
+              <path d="M28 24 L62 116" stroke="#c084fc" stroke-width="6" stroke-linecap="square" />
+              <path d="M48 18 L78 120" stroke="#e879f9" stroke-width="7" stroke-linecap="square" />
+              <path d="M68 18 L94 118" stroke="#f5d0fe" stroke-width="5" stroke-linecap="square" />
+              <path d="M88 22 L110 112" stroke="#a855f7" stroke-width="6" stroke-linecap="square" />
+              <path d="M106 30 L122 102" stroke="#9333ea" stroke-width="5" stroke-linecap="square" />
+            </svg>
+          </div>
+
+          <!-- 鹿頭怪專屬攻擊特效：血鹿角裂地重擊 -->
+          <div id="deerAttackOverlay" class="hidden z-20 absolute inset-0 flex items-center justify-center pointer-events-none">
+            <svg class="w-56 h-56 drop-shadow-[0_0_20px_rgba(248,113,113,0.95)]" viewBox="0 0 160 160" fill="none">
+              <path d="M44 108 L52 56 L30 34 M52 56 L70 36" stroke="#f8fafc" stroke-width="6" stroke-linecap="square" />
+              <path d="M116 108 L108 56 L130 34 M108 56 L90 36" stroke="#f8fafc" stroke-width="6" stroke-linecap="square" />
+              <path d="M36 42 L46 52 M124 42 L114 52 M48 64 L58 74 M112 64 L102 74" stroke="#dc2626" stroke-width="4" stroke-linecap="square" />
+              <polygon points="80,22 96,74 142,80 96,86 80,138 64,86 18,80 64,74" fill="rgba(220,38,38,0.25)" stroke="#ef4444" stroke-width="4" />
+            </svg>
+          </div>
+
+          <!-- 史萊姆專屬攻擊特效：凝膠酸液彈射 -->
+          <div id="slimeAttackOverlay" class="hidden z-20 absolute inset-0 flex items-center justify-center pointer-events-none">
+            <svg class="w-48 h-48 drop-shadow-[0_0_16px_rgba(52,211,153,0.95)]" viewBox="0 0 140 140" fill="none">
+              <rect x="36" y="36" width="68" height="68" stroke="#34d399" stroke-width="5" stroke-dasharray="10 6" />
+              <rect x="50" y="50" width="40" height="40" fill="rgba(16,185,129,0.28)" stroke="#a7f3d0" stroke-width="3" />
+              <rect x="20" y="26" width="12" height="12" fill="#6ee7b7" />
+              <rect x="108" y="24" width="12" height="12" fill="#34d399" />
+              <rect x="24" y="104" width="10" height="10" fill="#10b981" />
+              <rect x="106" y="102" width="12" height="12" fill="#a7f3d0" />
+            </svg>
+          </div>
+
+          <!-- 寶箱怪專屬攻擊特效：金色符文雷擊 -->
+          <div id="chestAttackOverlay" class="hidden z-20 absolute inset-0 flex items-center justify-center pointer-events-none">
+            <svg class="w-48 h-48 drop-shadow-[0_0_16px_rgba(250,204,21,0.95)]" viewBox="0 0 140 140" fill="none">
+              <rect x="34" y="34" width="72" height="72" stroke="#facc15" stroke-width="5" stroke-dasharray="10 6" />
+              <polygon points="70,14 82,58 126,70 82,82 70,126 58,82 14,70 58,58" fill="rgba(250,204,21,0.22)" stroke="#fef08a" stroke-width="3.5" />
+              <circle cx="70" cy="70" r="10" fill="#fde047" />
+            </svg>
+          </div>
+
+          <!-- Boss 專屬絢麗魔力爆發特效 -->
+          <div id="bossAttackOverlay" class="hidden z-20 absolute inset-0 flex items-center justify-center pointer-events-none">
+            <svg class="w-64 h-64 sm:w-72 sm:h-72 drop-shadow-[0_0_24px_rgba(250,204,21,0.95)]" viewBox="0 0 160 160" fill="none">
+              <!-- 外圈星芒與能量光環 -->
+              <circle cx="80" cy="80" r="56" stroke="#f43f5e" stroke-width="6" stroke-dasharray="12 7" />
+              <circle cx="80" cy="80" r="42" stroke="#c084fc" stroke-width="5" stroke-dasharray="8 6" />
+              <circle cx="80" cy="80" r="24" stroke="#facc15" stroke-width="5" />
+              <!-- 八芒星光束 -->
+              <path
+                d="M80 8 L90 66 L148 80 L90 94 L80 152 L70 94 L12 80 L70 66 Z"
+                fill="rgba(250, 204, 21, 0.28)"
+                stroke="#fde047"
+                stroke-width="3.5"
+              />
+              <!-- 對角閃電光刃 -->
+              <path d="M24 24 L56 56 M136 24 L104 56 M24 136 L56 104 M136 136 L104 104" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="square" />
+              <!-- 核心白熱光點 -->
+              <circle cx="80" cy="80" r="11" fill="#ffffff" />
+            </svg>
+          </div>
+
+          <!-- 畫面下方：45度角雙手＋中間排列背包與血條 -->
+          <div class="relative z-10 flex flex-col gap-2">
+            <div class="flex flex-col md:flex-row items-stretch md:items-end justify-center gap-2 sm:gap-3">
+              <!-- 左手像素方塊手部（保留放大尺寸與銳利像素階梯細節） -->
+              <div class="z-10 pointer-events-none hidden sm:flex items-end justify-center -mb-3 shrink-0">
+                <svg
+                  id="leftBladeHand"
+                  class="w-36 h-36 md:w-44 md:h-44 origin-bottom-left rotate-[45deg] drop-shadow-[0_10px_14px_rgba(0,0,0,0.95)]"
+                  viewBox="0 0 112 112"
+                  fill="none"
+                  shape-rendering="crispEdges"
+                >
+                  <!-- 像素袖口與前臂 -->
+                  <rect x="14" y="76" width="48" height="36" fill="#282268" stroke="#090710" stroke-width="3" />
+                  <rect x="16" y="76" width="16" height="36" fill="#4338ca" />
+                  <rect x="14" y="76" width="48" height="7" fill="#6366f1" stroke="#090710" stroke-width="2" />
+
+                  <!-- 像素手掌與手背明暗塊面 -->
+                  <rect x="18" y="42" width="40" height="34" fill="#d99a6d" stroke="#090710" stroke-width="3" />
+                  <rect x="20" y="44" width="20" height="28" fill="#eab387" />
+                  <rect x="22" y="46" width="8" height="10" fill="#fbdcc0" />
+                  <rect x="48" y="44" width="8" height="30" fill="#9c5c34" />
+
+                  <!-- 像素拇指 -->
+                  <rect x="8" y="54" width="10" height="18" fill="#d99a6d" stroke="#090710" stroke-width="3" />
+                  <rect x="10" y="56" width="5" height="12" fill="#fbdcc0" />
+
+                  <!-- 像素四指指節與指甲 -->
+                  <rect x="20" y="28" width="8" height="14" fill="#eab387" stroke="#090710" stroke-width="2.5" />
+                  <rect x="22" y="30" width="4" height="3" fill="#fef3c7" />
+                  <rect x="29" y="25" width="8" height="17" fill="#f2c096" stroke="#090710" stroke-width="2.5" />
+                  <rect x="31" y="27" width="4" height="3" fill="#fef3c7" />
+                  <rect x="38" y="27" width="8" height="15" fill="#d99a6d" stroke="#090710" stroke-width="2.5" />
+                  <rect x="40" y="29" width="4" height="3" fill="#fde68a" />
+                  <rect x="47" y="31" width="8" height="11" fill="#c98557" stroke="#090710" stroke-width="2.5" />
+                  <rect x="49" y="33" width="4" height="2.5" fill="#fde68a" />
+
+                  <!-- 像素掌紋與關節刻線 -->
+                  <rect x="24" y="52" width="26" height="2" fill="#8f532e" />
+                  <rect x="24" y="60" width="24" height="2" fill="#7d4624" />
+                  <rect x="20" y="66" width="16" height="2" fill="#6e3b1c" />
+                </svg>
+              </div>
+
+              <!-- 雙手之間：背包開關/面板與橫向血條 -->
+              <div class="flex-1 w-full max-w-md flex flex-col gap-2 z-20">
+                <div
+                  id="bagDrawer"
+                  class="hidden pixel-box p-2 flex flex-col gap-1.5 bg-slate-950/95 border-amber-400/80"
+                >
+                  <div class="flex items-center justify-between border-b border-purple-500/40 pb-1">
+                    <span class="text-sm" title="點擊補血藥水圖示使用">🎒</span>
+                    <button
+                      id="closeBagBtn"
+                      type="button"
+                      aria-label="關閉背包"
+                      title="關閉背包"
+                      class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div id="inventoryGrid" class="flex items-center justify-center gap-2">
+                    <!-- 由 JS 渲染圖示道具 -->
+                  </div>
+                </div>
+
+                <div class="sketch-pill-bar px-3.5 py-2 flex items-center gap-3">
+                  <button
+                    id="toggleBagBtn"
+                    type="button"
+                    aria-expanded="false"
+                    aria-label="背包"
+                    title="背包"
+                    class="pixel-btn px-2.5 py-1.5 bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0"
+                  >
+                    <span class="text-base leading-none">🎒</span>
+                  </button>
+                  <button
+                    id="hintSkillBtn"
+                    type="button"
+                    title="提示：刪去一個錯誤選項（H）"
+                    class="pixel-btn px-2 py-1.5 bg-sky-600 text-white font-black text-xs flex items-center gap-1 shrink-0"
+                  >
+                    <span class="text-base leading-none">💡</span><span id="hintCount" class="font-pixel text-[9px]">3</span>
+                  </button>
+                  <button
+                    id="freezeSkillBtn"
+                    type="button"
+                    title="凍結：本題停止倒數（F）"
+                    class="pixel-btn px-2 py-1.5 bg-cyan-800 text-white font-black text-xs flex items-center gap-1 shrink-0"
+                  >
+                    <span class="text-base leading-none">❄️</span><span id="freezeCount" class="font-pixel text-[9px]">2</span>
+                  </button>
+
+                  <div class="flex-1 flex flex-col gap-1">
+                    <div class="flex items-center justify-between text-[11px] font-bold">
+                      <span class="text-rose-300">❤️ 生命 HP</span>
+                      <span id="playerHpText" class="font-pixel text-[10px] text-rose-200">100 / 100</span>
+                    </div>
+                    <div class="w-full h-3.5 rounded-full bg-slate-950 border-2 border-rose-400/70 overflow-hidden p-0.5">
+                      <div
+                        id="playerHpBar"
+                        class="h-full rounded-full bg-gradient-to-r from-rose-600 via-rose-500 to-amber-400 transition-all duration-200"
+                        style="width: 100%"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 右手像素方塊手部與精緻雕紋武器 -->
+              <div class="z-10 pointer-events-none hidden sm:flex items-end justify-center -mb-3 shrink-0">
+                <svg
+                  id="rightBladeHand"
+                  class="w-36 h-36 md:w-44 md:h-44 origin-bottom-right -rotate-[45deg] drop-shadow-[0_10px_14px_rgba(0,0,0,0.95)]"
+                  viewBox="0 0 112 112"
+                  fill="none"
+                  shape-rendering="crispEdges"
+                >
+                  <!-- 像素雕紋長刃刀身 -->
+                  <rect x="63" y="2" width="4" height="4" fill="#ffffff" />
+                  <rect x="60" y="6" width="10" height="4" fill="#e2e8f0" stroke="#090710" stroke-width="2" />
+                  <rect x="57" y="10" width="16" height="38" fill="#94a3b8" stroke="#090710" stroke-width="2.5" />
+                  <rect x="59" y="12" width="4" height="34" fill="#f8fafc" />
+                  <rect x="68" y="12" width="3" height="34" fill="#475569" />
+
+                  <!-- 像素符文血槽與刻紋 -->
+                  <rect x="64" y="12" width="2" height="34" fill="#38bdf8" />
+                  <rect x="62" y="16" width="6" height="2" fill="#e0f2fe" />
+                  <rect x="62" y="24" width="6" height="2" fill="#e0f2fe" />
+                  <rect x="62" y="32" width="6" height="2" fill="#e0f2fe" />
+
+                  <!-- 像素雕花護手與紅寶石 -->
+                  <rect x="46" y="48" width="38" height="7" fill="#f59e0b" stroke="#090710" stroke-width="2.5" />
+                  <rect x="48" y="49" width="34" height="2" fill="#fef08a" />
+                  <rect x="62" y="49" width="6" height="5" fill="#ef4444" stroke="#090710" stroke-width="1.5" />
+                  <rect x="63" y="50" width="2" height="2" fill="#fecaca" />
+
+                  <!-- 像素刀柄與銀環 -->
+                  <rect x="60" y="55" width="10" height="16" fill="#78350f" stroke="#090710" stroke-width="2.5" />
+                  <rect x="60" y="59" width="10" height="2" fill="#451a03" />
+                  <rect x="60" y="65" width="10" height="2" fill="#451a03" />
+                  <rect x="59" y="70" width="12" height="3" fill="#cbd5e1" stroke="#090710" stroke-width="1.5" />
+
+                  <!-- 像素袖口與前臂 -->
+                  <rect x="48" y="76" width="48" height="36" fill="#282268" stroke="#090710" stroke-width="3" />
+                  <rect x="50" y="76" width="16" height="36" fill="#4338ca" />
+                  <rect x="48" y="76" width="48" height="7" fill="#6366f1" stroke="#090710" stroke-width="2" />
+
+                  <!-- 像素握柄手掌與指節 -->
+                  <rect x="48" y="53" width="38" height="23" fill="#d99a6d" stroke="#090710" stroke-width="3" />
+                  <rect x="50" y="55" width="18" height="18" fill="#eab387" />
+                  <rect x="76" y="55" width="8" height="19" fill="#9c5c34" />
+                  <rect x="52" y="49" width="7" height="5" fill="#fbdcc0" stroke="#090710" stroke-width="2" />
+                  <rect x="69" y="49" width="7" height="5" fill="#fbdcc0" stroke="#090710" stroke-width="2" />
+                  <rect x="77" y="52" width="7" height="6" fill="#e0a679" stroke="#090710" stroke-width="2" />
+                  <rect x="78" y="59" width="7" height="6" fill="#d4976a" stroke="#090710" stroke-width="2" />
+                  <rect x="54" y="62" width="22" height="2" fill="#8f532e" />
+                  <rect x="54" y="68" width="20" height="2" fill="#7d4624" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 通關 / 戰敗結算畫面 -->
+      <section id="endScreen" class="hidden pixel-box p-6 sm:p-8 text-center flex flex-col items-center gap-4">
+        <div id="endIcon" class="text-5xl">🏆</div>
+        <h2 id="endTitle" class="font-pixel text-base sm:text-xl text-amber-300">
+          恭喜制霸 12 層地下城！
+        </h2>
+        <p id="endSummary" class="text-xs sm:text-sm text-slate-200 max-w-xl leading-relaxed">
+          你成功擊退了三隻深淵 Boss 並開啟了地牢寶箱，成為傳說中的單字勇者！
+        </p>
+
+        <div id="endRank" class="font-pixel text-4xl sm:text-5xl text-amber-300" style="text-shadow:4px 4px 0 #7c2d12;">S</div>
+        <div id="bestScoreLine" class="text-xs text-amber-200 font-bold"></div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 w-full max-w-3xl text-xs">
+          <div class="pixel-box-dark p-3">
+            <div class="text-slate-400 mb-1">最終積分</div>
+            <div id="statScore" class="text-lg font-black text-amber-300">0</div>
+          </div>
+          <div class="pixel-box-dark p-3">
+            <div class="text-slate-400 mb-1">抵達關卡</div>
+            <div id="statStage" class="text-lg font-black text-purple-300">12 / 12</div>
+          </div>
+          <div class="pixel-box-dark p-3">
+            <div class="text-slate-400 mb-1">單字答對率</div>
+            <div id="statAccuracy" class="text-lg font-black text-emerald-300">100%</div>
+          </div>
+          <div class="pixel-box-dark p-3">
+            <div class="text-slate-400 mb-1">最高連擊</div>
+            <div id="statCombo" class="text-lg font-black text-orange-300">0</div>
+          </div>
+          <div class="pixel-box-dark p-3">
+            <div class="text-slate-400 mb-1">剩餘生命 HP</div>
+            <div id="statHp" class="text-lg font-black text-rose-300">80</div>
+          </div>
+        </div>
+
+        <!-- 錯題複習 -->
+        <div class="w-full max-w-2xl pixel-box-dark p-3 text-left">
+          <div class="text-amber-300 font-bold text-sm mb-2">📖 錯題複習（點單字可聽發音）</div>
+          <div id="mistakeList" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3 pt-1">
+          <button
+            id="playAgainBtn"
+            type="button"
+            class="pixel-btn px-5 py-2.5 bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm"
+          >
+            ⚔️ 從第 1 關重新開始
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 一開始自動彈出、也可隨時點擊「規則」開啟的遊戲規則 Modal -->
+    <div
+      id="rulesModal"
+      class="fixed inset-0 z-40 bg-black/80 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rulesModalTitle"
+    >
+      <div class="pixel-box max-w-xl w-full p-5 sm:p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b-2 border-purple-500/50 pb-2.5">
+          <h2 id="rulesModalTitle" class="font-pixel text-xs sm:text-base text-amber-300">
+            📜 地下城冒險規則說明
+          </h2>
+          <span class="text-xs px-2 py-0.5 rounded bg-purple-950 text-purple-200 border border-purple-400/50">
+            12 關制
+          </span>
+        </div>
+
+        <div class="space-y-2.5 text-xs sm:text-sm text-slate-100 leading-relaxed">
+          <div class="pixel-box-dark p-3 border-amber-400/40">
+            <div class="text-amber-300 font-bold mb-1">1. 純關卡推進（無移動操作）</div>
+            <p class="text-slate-200">
+              玩家沒有任何走位或移動按鈕，遊戲以 <strong>12 個關卡</strong>推進，頂部路線顯示關卡節點（含第 4、8、12 關的 <strong>3 隻 BOSS</strong> 與寶箱關卡）。
+            </p>
+          </div>
+
+          <div class="pixel-box-dark p-3 border-emerald-400/40">
+            <div class="text-emerald-300 font-bold mb-1">2. 看中文單字、點選 3 個英文橢圓選項與積分制</div>
+            <p class="text-slate-200">
+              上方顯示中文單字，怪物周圍有 <strong>3 個英文單字橢圓氣泡</strong>。點擊正確的英文氣泡（或按鍵盤 <strong>1 / 2 / 3</strong>）即可攻擊怪物並<strong>獲得積分</strong>；<strong>若答錯則扣除積分、換對方攻擊並扣血</strong>！
+            </p>
+          </div>
+
+          <div class="pixel-box-dark p-3 border-purple-400/40">
+            <div class="text-purple-300 font-bold mb-1">3. 難易度選擇（簡單 / 普通 / 困難）</div>
+            <p class="text-slate-200 mb-2">
+              不同難易度會影響英文單字階級、怪物血量、敵方攻擊力與答對積分倍率。切換難度會從第 1 關重新開始：
+            </p>
+            <div id="difficultySelectorGroup" class="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                data-diff="easy"
+                class="diff-choice-btn pixel-btn py-2 px-2 bg-sky-900 text-sky-100 text-xs font-bold"
+              >
+                🌱 簡單
+              </button>
+              <button
+                type="button"
+                data-diff="normal"
+                class="diff-choice-btn pixel-btn py-2 px-2 bg-emerald-700 text-emerald-100 text-xs font-bold ring-2 ring-amber-300"
+              >
+                ⚔️ 普通
+              </button>
+              <button
+                type="button"
+                data-diff="hard"
+                class="diff-choice-btn pixel-btn py-2 px-2 bg-rose-900 text-rose-100 text-xs font-bold"
+              >
+                🔥 困難
+              </button>
+            </div>
+          </div>
+
+          <div class="pixel-box-dark p-3 border-orange-400/40">
+            <div class="text-orange-300 font-bold mb-1">4. 連擊、限時暴擊與技能</div>
+            <p class="text-slate-200">
+              每題有<strong>倒數計時</strong>，時間到算答錯。連續答對會累積 <strong>COMBO</strong>，傷害與積分跟著提高；在時間剩一半以上時答對會打出 <strong>暴擊 ×1.5</strong>！
+              每 5 連擊補充 1 次 <strong>💡 提示</strong>（刪去一個錯誤選項）；<strong>❄️ 凍結</strong>可讓本題停止倒數。通關後還能複習錯題、聽單字發音。
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3 pt-1">
+          <button
+            id="closeRulesStartBtn"
+            type="button"
+            class="pixel-btn w-full py-3 bg-amber-400 text-slate-950 font-pixel text-xs sm:text-sm font-bold"
+          >
+            ▶ 我知道了，開始冒險！
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 提示/通知訊息框（不使用 alert） -->
+    <div
+      id="toastBox"
+      class="hidden fixed bottom-4 right-4 z-50 max-w-xs pixel-box px-4 py-2.5 text-xs text-amber-200 font-bold border-amber-400"
+    ></div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. 單字題庫、關卡配置與道具目錄
+     * =========================================================================
+     */
+    const WORD_BANK = [
+      { en: 'brave', zh: '勇敢的', pos: 'adj.', tier: 1 },
+      { en: 'ancient', zh: '古老的', pos: 'adj.', tier: 1 },
+      { en: 'shadow', zh: '影子；暗影', pos: 'n.', tier: 1 },
+      { en: 'shield', zh: '盾牌', pos: 'n.', tier: 1 },
+      { en: 'danger', zh: '危險', pos: 'n.', tier: 1 },
+      { en: 'secret', zh: '秘密的', pos: 'adj.', tier: 1 },
+      { en: 'frozen', zh: '冰凍的', pos: 'adj.', tier: 1 },
+      { en: 'flame', zh: '火焰', pos: 'n.', tier: 1 },
+      { en: 'escape', zh: '逃脫', pos: 'v.', tier: 1 },
+      { en: 'guard', zh: '守衛', pos: 'n./v.', tier: 1 },
+      { en: 'mystery', zh: '神秘；謎團', pos: 'n.', tier: 2 },
+      { en: 'tremble', zh: '顫抖', pos: 'v.', tier: 2 },
+      { en: 'destroy', zh: '摧毀', pos: 'v.', tier: 2 },
+      { en: 'survive', zh: '倖存', pos: 'v.', tier: 2 },
+      { en: 'treasure', zh: '寶藏', pos: 'n.', tier: 2 },
+      { en: 'vengeance', zh: '復仇', pos: 'n.', tier: 2 },
+      { en: 'poison', zh: '毒藥', pos: 'n.', tier: 2 },
+      { en: 'cursed', zh: '被詛咒的', pos: 'adj.', tier: 2 },
+      { en: 'abyss', zh: '深淵', pos: 'n.', tier: 3 },
+      { en: 'phantom', zh: '幻影；幽靈', pos: 'n.', tier: 3 },
+      { en: 'legendary', zh: '傳說中的', pos: 'adj.', tier: 3 },
+      { en: 'eternal', zh: '永恆的', pos: 'adj.', tier: 3 },
+      { en: 'vanish', zh: '消失', pos: 'v.', tier: 3 },
+      { en: 'conquer', zh: '征服', pos: 'v.', tier: 3 }
+    ];
+
+    const EXTENDED_WORD_BANK = [
+      { en: 'relentless', zh: '不懈的；無情的', pos: 'adj.', tier: 4 },
+      { en: 'cataclysm', zh: '大災難；浩劫', pos: 'n.', tier: 4 },
+      { en: ' labyrinth', zh: '迷宮', pos: 'n.', tier: 4 },
+      { en: 'obliterate', zh: '徹底消滅', pos: 'v.', tier: 4 },
+      { en: 'vindicate', zh: '證明無辜；雪恥', pos: 'v.', tier: 4 },
+      { en: 'resilient', zh: '有韌性的；能迅速恢復的', pos: 'adj.', tier: 4 },
+      { en: 'treacherous', zh: '背叛的；險惡的', pos: 'adj.', tier: 4 },
+      { en: 'phantasm', zh: '幻象；鬼魅', pos: 'n.', tier: 4 },
+      { en: 'indomitable', zh: '不屈不撓的', pos: 'adj.', tier: 5 },
+      { en: 'esoteric', zh: '深奧難懂的；秘傳的', pos: 'adj.', tier: 5 },
+      { en: 'malevolent', zh: '惡毒的；懷有惡意的', pos: 'adj.', tier: 5 },
+      { en: 'annihilate', zh: '殲滅；使化為烏有', pos: 'v.', tier: 5 },
+      { en: 'apocalypse', zh: '末日浩劫；天啟', pos: 'n.', tier: 5 },
+      { en: 'insidious', zh: '潛伏而陰險的', pos: 'adj.', tier: 5 },
+      { en: 'invincible', zh: '無敵的；不可戰勝的', pos: 'adj.', tier: 5 },
+      { en: 'necromancy', zh: '死靈法術；招魂術', pos: 'n.', tier: 5 }
+    ];
+
+    const ALL_WORDS = [...WORD_BANK, ...EXTENDED_WORD_BANK].map((w) => ({
+      ...w,
+      en: w.en.trim()
+    }));
+
+    const ITEMS_CATALOG = {
+      hp_potion: {
+        id: 'hp_potion',
+        name: '小型補血藥水',
+        type: 'hp',
+        amount: 35,
+        effectText: '+35 HP',
+        btnClass: 'bg-rose-800 text-rose-100'
+      },
+      hp_greater: {
+        id: 'hp_greater',
+        name: '精靈生命靈藥',
+        type: 'hp',
+        amount: 65,
+        effectText: '+65 HP',
+        btnClass: 'bg-rose-700 text-rose-100'
+      }
+    };
+
+    const STAGES = [
+      {
+        stage: 1,
+        type: 'mob',
+        title: '苔蘚走廊',
+        name: '史萊姆',
+        sprite: 'slime',
+        maxHp: 40,
+        atk: 12,
+        rewardDmg: 20,
+        tier: 1,
+        intro: '第 1 關：一隻半透明方塊史萊姆在火把走廊中央彈跳！'
+      },
+      {
+        stage: 2,
+        type: 'mob',
+        title: '碎骨迴廊',
+        name: '骷髏怪',
+        sprite: 'skeleton',
+        maxHp: 50,
+        atk: 14,
+        rewardDmg: 25,
+        tier: 1,
+        intro: '第 2 關：暗黑方塊骷髏怪舉起白骨武器戒備著你！'
+      },
+      {
+        stage: 3,
+        type: 'chest',
+        title: '幽光秘室',
+        name: '符文寶箱',
+        sprite: 'chest',
+        maxHp: 30,
+        atk: 12,
+        rewardDmg: 30,
+        tier: 1,
+        chestLoot: { itemId: 'hp_potion', label: '小型補血藥水 (+35 HP)' },
+        intro: '第 3 關：前方出現散發微光的寶箱，答對單字解鎖機關即可獲得補血藥水！'
+      },
+      {
+        stage: 4,
+        type: 'boss',
+        title: '血鹿祭壇',
+        name: 'BOSS・鹿頭怪',
+        sprite: 'deer_monster',
+        maxHp: 95,
+        atk: 20,
+        rewardDmg: 30,
+        tier: 2,
+        intro: '⚠️ 第 4 關 BOSS 戰：染血鹿角與白骨獸首的鹿頭怪現身，小心牠的狂暴衝擊！'
+      },
+      {
+        stage: 5,
+        type: 'mob',
+        title: '暗影石階',
+        name: '手手怪',
+        sprite: 'hand_monster',
+        maxHp: 60,
+        atk: 16,
+        rewardDmg: 30,
+        tier: 2,
+        intro: '第 5 關：詭異的方塊手手怪從暗影中伸出利爪！'
+      },
+      {
+        stage: 6,
+        type: 'chest',
+        title: '古泉夾層',
+        name: '生命補給寶箱',
+        sprite: 'chest',
+        maxHp: 35,
+        atk: 14,
+        rewardDmg: 35,
+        tier: 2,
+        chestLoot: { itemId: 'hp_potion', label: '小型補血藥水 (+35 HP)' },
+        intro: '第 6 關：角落藏著一具補血寶箱，擊敗後可獲得小型補血藥水！'
+      },
+      {
+        stage: 7,
+        type: 'mob',
+        title: '咒語長廊',
+        name: '哥布林',
+        sprite: 'goblin',
+        maxHp: 70,
+        atk: 18,
+        rewardDmg: 35,
+        tier: 2,
+        intro: '第 7 關：戴著戰士頭巾的方塊哥布林揮舞短刀戒備！'
+      },
+      {
+        stage: 8,
+        type: 'boss',
+        title: '霜魂王座',
+        name: 'BOSS・冰霜巫妖',
+        sprite: 'boss_lich',
+        maxHp: 110,
+        atk: 24,
+        rewardDmg: 35,
+        tier: 2,
+        intro: '⚠️ 第 8 關 BOSS 戰：冰霜巫妖操控寒冰法陣向你施壓！'
+      },
+      {
+        stage: 9,
+        type: 'mob',
+        title: '鐵籠甬道',
+        name: '史萊姆',
+        sprite: 'slime',
+        maxHp: 80,
+        atk: 20,
+        rewardDmg: 40,
+        tier: 3,
+        intro: '第 9 關：巨大的深綠史萊姆擋住前方去路！'
+      },
+      {
+        stage: 10,
+        type: 'chest',
+        title: '王室密庫',
+        name: '黃金聖物箱',
+        sprite: 'chest',
+        maxHp: 40,
+        atk: 16,
+        rewardDmg: 40,
+        tier: 3,
+        chestLoot: { itemId: 'hp_greater', label: '精靈生命靈藥 (+65 HP)' },
+        intro: '第 10 關：深處藏有珍貴的生命靈藥寶箱！'
+      },
+      {
+        stage: 11,
+        type: 'mob',
+        title: '深淵邊緣',
+        name: '鹿頭怪',
+        sprite: 'deer_monster',
+        maxHp: 90,
+        atk: 22,
+        rewardDmg: 45,
+        tier: 3,
+        intro: '第 11 關：兇殘的鹿頭怪守在深淵邊緣，肋骨與鹿角散發煞氣！'
+      },
+      {
+        stage: 12,
+        type: 'boss',
+        title: '混沌核心',
+        name: 'BOSS・深淵魔龍',
+        sprite: 'boss_dragon',
+        maxHp: 140,
+        atk: 28,
+        rewardDmg: 45,
+        tier: 3,
+        intro: '🔥 最終第 12 關 BOSS 戰：深淵魔龍現身，全力拼出勝利！'
+      }
+    ];
+
+    const DIFFICULTY_PRESETS = {
+      easy: {
+        id: 'easy',
+        label: '簡單',
+        icon: '🌱',
+        hpMult: 0.75,
+        atkMult: 0.7,
+        scoreMult: 0.85,
+        startHp: 120,
+        tierOffset: -1,
+        minTier: 1,
+        maxTier: 2
+      },
+      normal: {
+        id: 'normal',
+        label: '普通',
+        icon: '⚔️',
+        hpMult: 1,
+        atkMult: 1,
+        scoreMult: 1,
+        startHp: 100,
+        tierOffset: 0,
+        minTier: 1,
+        maxTier: 3
+      },
+      hard: {
+        id: 'hard',
+        label: '困難',
+        icon: '🔥',
+        hpMult: 1.35,
+        atkMult: 1.35,
+        scoreMult: 1.4,
+        startHp: 90,
+        tierOffset: 2,
+        minTier: 3,
+        maxTier: 5
+      }
+    };
+
+    const DIFFICULTY_ORDER = ['easy', 'normal', 'hard'];
+
+    function getScaledStageStats(stageInfo, diffKey = state.difficulty) {
+      const preset = DIFFICULTY_PRESETS[diffKey] || DIFFICULTY_PRESETS.normal;
+      return {
+        maxHp: Math.max(15, Math.round(stageInfo.maxHp * preset.hpMult)),
+        atk: Math.max(5, Math.round(stageInfo.atk * preset.atkMult)),
+        scoreMult: preset.scoreMult,
+        label: preset.label,
+        icon: preset.icon
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 2. 8-Bit 合成音效系統（Web Audio API，無外部音檔依賴）
+     * =========================================================================
+     */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+      let bgmTimer = null;
+      let bgmStep = 0;
+      let currentBgmDiff = null;
+
+      const BGM_PATTERNS = {
+        easy: {
+          tempoMs: 340,
+          wave: 'triangle',
+          volume: 0.045,
+          notes: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 392.0]
+        },
+        normal: {
+          tempoMs: 250,
+          wave: 'square',
+          volume: 0.036,
+          notes: [220.0, 261.63, 329.63, 293.66, 220.0, 196.0, 220.0, 293.66]
+        },
+        hard: {
+          tempoMs: 175,
+          wave: 'sawtooth',
+          volume: 0.038,
+          notes: [146.83, 220.0, 233.08, 220.0, 174.61, 220.0, 261.63, 207.65]
+        }
+      };
+
+      function ensureCtx() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            ctx = new AudioCtx();
+          }
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration = 0.12, type = 'square', volume = 0.08, delay = 0) {
+        const audio = ensureCtx();
+        if (!audio) return;
+        try {
+          const now = audio.currentTime + delay;
+          const osc = audio.createOscillator();
+          const gain = audio.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audio.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (err) {
+          // 忽略音效限制錯誤
+        }
+      }
+
+      function stopBgm() {
+        if (bgmTimer !== null) {
+          clearInterval(bgmTimer);
+          bgmTimer = null;
+        }
+      }
+
+      function startBgm(diffKey = 'normal') {
+        const nextDiff = BGM_PATTERNS[diffKey] ? diffKey : 'normal';
+        const changedDiff = currentBgmDiff !== nextDiff;
+        currentBgmDiff = nextDiff;
+        if (changedDiff) {
+          bgmStep = 0;
+        }
+        stopBgm();
+        if (!enabled) return;
+
+        const pattern = BGM_PATTERNS[nextDiff];
+        bgmTimer = setInterval(() => {
+          if (!enabled || state.screen !== 'play') return;
+          const note = pattern.notes[bgmStep % pattern.notes.length];
+          bgmStep += 1;
+          playTone(note, (pattern.tempoMs / 1000) * 0.75, pattern.wave, pattern.volume, 0);
+        }, pattern.tempoMs);
+      }
+
+      return {
+        toggle() {
+          enabled = !enabled;
+          if (enabled) {
+            ensureCtx();
+            startBgm(currentBgmDiff || state.difficulty);
+          } else {
+            stopBgm();
+          }
+          return enabled;
+        },
+        setDifficultyBgm(diffKey) {
+          startBgm(diffKey);
+        },
+        refreshBgm() {
+          startBgm(currentBgmDiff || state.difficulty);
+        },
+        isEnabled() {
+          return enabled;
+        },
+        click() {
+          playTone(520, 0.06, 'square', 0.05);
+        },
+        combo(level) {
+          const base = 523.25 * Math.pow(1.06, Math.min(level, 12));
+          playTone(base, 0.07, 'square', 0.06, 0.1);
+          playTone(base * 1.5, 0.1, 'square', 0.06, 0.17);
+        },
+        crit() {
+          playTone(1318.5, 0.06, 'square', 0.07, 0);
+          playTone(1760, 0.12, 'triangle', 0.08, 0.05);
+        },
+        tick() {
+          playTone(1200, 0.03, 'square', 0.035);
+        },
+        skill() {
+          playTone(880, 0.06, 'triangle', 0.08, 0);
+          playTone(1174.7, 0.1, 'triangle', 0.08, 0.06);
+        },
+        attackHit() {
+          playTone(330, 0.08, 'square', 0.08, 0);
+          playTone(660, 0.11, 'square', 0.08, 0.06);
+        },
+        bossHit() {
+          playTone(220, 0.1, 'sawtooth', 0.09, 0);
+          playTone(440, 0.12, 'square', 0.09, 0.07);
+          playTone(880, 0.14, 'square', 0.08, 0.14);
+        },
+        hurt() {
+          playTone(190, 0.14, 'sawtooth', 0.1, 0);
+          playTone(120, 0.18, 'sawtooth', 0.1, 0.1);
+        },
+        chestOpen() {
+          playTone(523.25, 0.09, 'square', 0.08, 0);
+          playTone(659.25, 0.09, 'square', 0.08, 0.08);
+          playTone(783.99, 0.09, 'square', 0.08, 0.16);
+          playTone(1046.5, 0.22, 'square', 0.09, 0.24);
+        },
+        heal() {
+          playTone(440, 0.08, 'triangle', 0.09, 0);
+          playTone(587.33, 0.14, 'triangle', 0.09, 0.08);
+        },
+        victory() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, idx) => playTone(n, 0.14, 'square', 0.09, idx * 0.12));
+        },
+        defeat() {
+          const notes = [392.0, 349.23, 311.13, 261.63];
+          notes.forEach((n, idx) => playTone(n, 0.18, 'sawtooth', 0.08, idx * 0.16));
+        }
+      };
+    })();
+
+    /**
+     * =========================================================================
+     * 3. 遊戲狀態管理
+     * =========================================================================
+     */
+    const state = {
+      screen: 'play',
+      difficulty: 'normal',
+      stageIndex: 0,
+      clearedStages: new Set(),
+      locked: false,
+      eliminatedOptionIdx: null,
+      droppedLoot: null,
+      player: {
+        hp: 100,
+        maxHp: 100,
+        inventory: {
+          hp_potion: 2,
+          hp_greater: 0
+        }
+      },
+      target: null,
+      currentQuestion: null,
+      usedWordKeys: new Set(),
+      stats: {
+        score: 0,
+        correct: 0,
+        totalAnswers: 0,
+        outcome: 'victory'
+      },
+      animState: {
+        torchPhase: 0,
+        targetShake: false,
+        hitFlash: 0,
+        deathT: 0
+      },
+      combo: 0,
+      maxCombo: 0,
+      mistakes: [],
+      skills: { hint: 3, freeze: 2 },
+      timer: { total: 10, left: 10, frozen: false },
+      revealIdx: null,
+      revealWrongIdx: null
+    };
+
+    const TIMER_BY_DIFF = { easy: 15, normal: 11, hard: 8 };
+    const BEST_KEY = 'pixelDungeonVocabBest_';
+
+    function readBest(diff) {
+      try { return parseInt(localStorage.getItem(BEST_KEY + diff) || '0', 10) || 0; } catch (e) { return 0; }
+    }
+    function writeBest(diff, val) {
+      try { localStorage.setItem(BEST_KEY + diff, String(val)); } catch (e) { /* 忽略 */ }
+    }
+
+    function comboMultiplier() {
+      return 1 + Math.min(Math.max(state.combo - 1, 0), 8) * 0.12;
+    }
+
+    function speakWord(word) {
+      if (!SoundFX.isEnabled() || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang = 'en-US';
+        u.rate = 0.9;
+        window.speechSynthesis.speak(u);
+      } catch (e) { /* 忽略 */ }
+    }
+
+    /**
+     * =========================================================================
+     * 4. DOM 元素快取
+     * =========================================================================
+     */
+    const dom = {
+      toggleTopTwoRowsBtn: document.getElementById('toggleTopTwoRowsBtn'),
+      topTwoRowsArrow: document.getElementById('topTwoRowsArrow'),
+      topTwoRowsSummary: document.getElementById('topTwoRowsSummary'),
+      topTwoRowsCollapse: document.getElementById('topTwoRowsCollapse'),
+      topBarPanel: document.getElementById('topBarPanel'),
+      stageBadge: document.getElementById('stageBadge'),
+      scoreBadge: document.getElementById('scoreBadge'),
+      difficultyCycleBtn: document.getElementById('difficultyCycleBtn'),
+      difficultySelectorGroup: document.getElementById('difficultySelectorGroup'),
+      openRulesBtn: document.getElementById('openRulesBtn'),
+      soundToggleBtn: document.getElementById('soundToggleBtn'),
+      restartTopBtn: document.getElementById('restartTopBtn'),
+      progressText: document.getElementById('progressText'),
+      stageNodeTrack: document.getElementById('stageNodeTrack'),
+      playScreen: document.getElementById('playScreen'),
+      chinesePrompt: document.getElementById('chinesePrompt'),
+      chinesePosHint: document.getElementById('chinesePosHint'),
+      fpvViewport: document.getElementById('fpvViewport'),
+      dungeonCanvas: document.getElementById('dungeonCanvas'),
+      stageTypeTag: document.getElementById('stageTypeTag'),
+      stageTitleTag: document.getElementById('stageTitleTag'),
+      targetNameInline: document.getElementById('targetNameInline'),
+      targetHpInline: document.getElementById('targetHpInline'),
+      battleLogBanner: document.getElementById('battleLogBanner'),
+      bubbleSlot0: document.getElementById('bubbleSlot0'),
+      bubbleSlot1: document.getElementById('bubbleSlot1'),
+      bubbleSlot2: document.getElementById('bubbleSlot2'),
+      slashOverlay: document.getElementById('slashOverlay'),
+      enemyAttackOverlay: document.getElementById('enemyAttackOverlay'),
+      goblinAttackOverlay: document.getElementById('goblinAttackOverlay'),
+      skeletonAttackOverlay: document.getElementById('skeletonAttackOverlay'),
+      handAttackOverlay: document.getElementById('handAttackOverlay'),
+      deerAttackOverlay: document.getElementById('deerAttackOverlay'),
+      slimeAttackOverlay: document.getElementById('slimeAttackOverlay'),
+      chestAttackOverlay: document.getElementById('chestAttackOverlay'),
+      bossAttackOverlay: document.getElementById('bossAttackOverlay'),
+      playerHurtTint: document.getElementById('playerHurtTint'),
+      leftBladeHand: document.getElementById('leftBladeHand'),
+      rightBladeHand: document.getElementById('rightBladeHand'),
+      bagDrawer: document.getElementById('bagDrawer'),
+      closeBagBtn: document.getElementById('closeBagBtn'),
+      toggleBagBtn: document.getElementById('toggleBagBtn'),
+      inventoryGrid: document.getElementById('inventoryGrid'),
+      playerHpText: document.getElementById('playerHpText'),
+      playerHpBar: document.getElementById('playerHpBar'),
+      nextStageBtn: document.getElementById('nextStageBtn'),
+      pickupLootBtn: document.getElementById('pickupLootBtn'),
+      endScreen: document.getElementById('endScreen'),
+      endIcon: document.getElementById('endIcon'),
+      endTitle: document.getElementById('endTitle'),
+      endSummary: document.getElementById('endSummary'),
+      statScore: document.getElementById('statScore'),
+      statStage: document.getElementById('statStage'),
+      statAccuracy: document.getElementById('statAccuracy'),
+      statHp: document.getElementById('statHp'),
+      playAgainBtn: document.getElementById('playAgainBtn'),
+      rulesModal: document.getElementById('rulesModal'),
+      closeRulesStartBtn: document.getElementById('closeRulesStartBtn'),
+      toastBox: document.getElementById('toastBox'),
+      comboBadge: document.getElementById('comboBadge'),
+      timerFill: document.getElementById('timerFill'),
+      timerText: document.getElementById('timerText'),
+      enemyHpName: document.getElementById('enemyHpName'),
+      enemyHpText: document.getElementById('enemyHpText'),
+      enemyHpBar: document.getElementById('enemyHpBar'),
+      enemyHpLag: document.getElementById('enemyHpLag'),
+      floatLayer: document.getElementById('floatLayer'),
+      critBanner: document.getElementById('critBanner'),
+      critBannerText: document.getElementById('critBannerText'),
+      hintSkillBtn: document.getElementById('hintSkillBtn'),
+      freezeSkillBtn: document.getElementById('freezeSkillBtn'),
+      hintCount: document.getElementById('hintCount'),
+      freezeCount: document.getElementById('freezeCount'),
+      statCombo: document.getElementById('statCombo'),
+      endRank: document.getElementById('endRank'),
+      bestScoreLine: document.getElementById('bestScoreLine'),
+      mistakeList: document.getElementById('mistakeList')
+    };
+
+    function spawnFloat(text, color, topPct = 38, sizeCls = 'text-lg sm:text-2xl') {
+      if (!dom.floatLayer) return;
+      const el = document.createElement('div');
+      el.className = `float-text ${sizeCls}`;
+      el.style.color = color;
+      el.style.top = `${topPct}%`;
+      el.style.marginLeft = `${Math.round((Math.random() - 0.5) * 80)}px`;
+      el.textContent = text;
+      dom.floatLayer.appendChild(el);
+      setTimeout(() => el.remove(), 1050);
+    }
+
+    function showBanner(text, color = '#fcd34d') {
+      if (!dom.critBanner) return;
+      dom.critBannerText.textContent = text;
+      dom.critBannerText.style.color = color;
+      dom.critBanner.classList.remove('hidden', 'crit-banner');
+      void dom.critBanner.offsetWidth;
+      dom.critBanner.classList.add('crit-banner');
+      setTimeout(() => dom.critBanner.classList.add('hidden'), 900);
+    }
+
+    /**
+     * =========================================================================
+     * 5. 介面輔助函式（提示訊息、戰鬥紀錄、背包與規則視窗）
+     * =========================================================================
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      if (!dom.toastBox) return;
+      dom.toastBox.textContent = msg;
+      dom.toastBox.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toastBox.classList.add('hidden');
+      }, 2200);
+    }
+
+    function setLog(msg, tone = 'normal') {
+      if (!dom.battleLogBanner) return;
+      dom.battleLogBanner.textContent = msg;
+      dom.battleLogBanner.className =
+        'max-w-md text-center border-2 rounded-xl px-3.5 py-1.5 text-[11px] sm:text-xs font-bold shadow-lg ' +
+        (tone === 'good'
+          ? 'bg-emerald-950/95 border-emerald-400 text-emerald-200'
+          : tone === 'bad'
+          ? 'bg-rose-950/95 border-rose-400 text-rose-200'
+          : 'bg-slate-950/92 border-purple-400/85 text-amber-100');
+    }
+
+    function setBagOpen(open) {
+      if (!dom.bagDrawer || !dom.toggleBagBtn) return;
+      dom.bagDrawer.classList.toggle('hidden', !open);
+      dom.toggleBagBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function setTopTwoRowsOpen(open) {
+      if (!dom.topTwoRowsCollapse || !dom.toggleTopTwoRowsBtn) return;
+      dom.topTwoRowsCollapse.classList.toggle('hidden', !open);
+      dom.toggleTopTwoRowsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (dom.topTwoRowsArrow) {
+        dom.topTwoRowsArrow.textContent = open ? '▴' : '▾';
+      }
+      updateTopTwoRowsSummary(open);
+    }
+
+    function updateTopTwoRowsSummary(isOpen = null) {
+      if (!dom.topTwoRowsSummary) return;
+      const expanded =
+        typeof isOpen === 'boolean'
+          ? isOpen
+          : dom.toggleTopTwoRowsBtn && dom.toggleTopTwoRowsBtn.getAttribute('aria-expanded') === 'true';
+      const stageNum = state.stageIndex + 1;
+      const label = expanded ? '收合狀態與關卡路線' : '展開狀態與關卡路線';
+      dom.topTwoRowsSummary.textContent = `${label}（關卡 ${stageNum} / ${STAGES.length}・積分 ${state.stats.score}）`;
+    }
+
+    function setRulesModalOpen(open) {
+      if (!dom.rulesModal) return;
+      dom.rulesModal.classList.toggle('hidden', !open);
+    }
+
+    /**
+     * =========================================================================
+     * 6. 第一人稱像素地下城與方塊怪物繪製器
+     * =========================================================================
+     */
+    const PixelRenderer = (() => {
+      function drawTorch(ctx, x, y, scale, phase) {
+        const s = scale;
+        // 鐵製火把座
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x - 2 * s, y, 4 * s, 10 * s);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x - 2.5 * s, y - 5 * s, 5 * s, 7 * s);
+
+        // 跳動像素火焰
+        const flicker = Math.sin(phase * 14 + x) * 1.5 * s;
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(x - 4 * s, y - 12 * s + flicker * 0.4, 8 * s, 8 * s);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(x - 2.5 * s, y - 15 * s + flicker, 5 * s, 8 * s);
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillRect(x - 1.2 * s, y - 13 * s + flicker, 2.4 * s, 4 * s);
+      }
+
+      function drawCorridor(ctx, w, h, stageInfo, phase) {
+        ctx.clearRect(0, 0, w, h);
+
+        const horizonY = h * 0.46;
+        const innerLeft = w * 0.28;
+        const innerRight = w * 0.72;
+        const innerTop = h * 0.24;
+        const innerBottom = h * 0.72;
+
+        // 調暗後的土黃色砂岩與磚瓦堆疊底色
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, h);
+        wallGrad.addColorStop(0, '#3b250d');
+        wallGrad.addColorStop(0.5, '#5c3f19');
+        wallGrad.addColorStop(1, '#261606');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 天花板透視磚瓦（調暗）
+        const ceilGrad = ctx.createLinearGradient(0, 0, 0, innerTop);
+        ceilGrad.addColorStop(0, '#1f1205');
+        ceilGrad.addColorStop(1, '#472d0f');
+        ctx.fillStyle = ceilGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(w, 0);
+        ctx.lineTo(innerRight, innerTop);
+        ctx.lineTo(innerLeft, innerTop);
+        ctx.closePath();
+        ctx.fill();
+
+        // 天花板透視磚瓦紋理：沿深度 t (0=遠端 innerTop, 1=近端 y=0) 與橫向 u (0=左, 1=右) 投影
+        const ceilRows = 5;
+        const ceilCols = 8;
+        function projectCeiling(t, u) {
+          const farX = innerLeft + (innerRight - innerLeft) * u;
+          const farY = innerTop;
+          const nearX = u * w;
+          const nearY = 0;
+          return {
+            x: farX + (nearX - farX) * t,
+            y: farY + (nearY - farY) * t
+          };
+        }
+
+        for (let r = 0; r < ceilRows; r++) {
+          const t0 = Math.pow(r / ceilRows, 1.18);
+          const t1 = Math.pow((r + 1) / ceilRows, 1.18);
+          const stagger = (r % 2) * 0.5;
+
+          for (let c = 0; c < ceilCols; c++) {
+            const u0 = Math.max(0, Math.min(1, (c + stagger - 0.5) / ceilCols));
+            const u1 = Math.max(0, Math.min(1, (c + stagger + 0.5) / ceilCols));
+            if (u1 <= u0) continue;
+
+            const pFarLeft = projectCeiling(t0, u0);
+            const pFarRight = projectCeiling(t0, u1);
+            const pNearRight = projectCeiling(t1, u1);
+            const pNearLeft = projectCeiling(t1, u0);
+
+            const tileTone =
+              (r + c) % 3 === 0
+                ? 'rgba(217, 172, 102, 0.08)'
+                : (r + c) % 2 === 0
+                ? 'rgba(14, 7, 1, 0.34)'
+                : 'rgba(42, 22, 5, 0.22)';
+            ctx.fillStyle = tileTone;
+            ctx.beginPath();
+            ctx.moveTo(pFarLeft.x, pFarLeft.y);
+            ctx.lineTo(pFarRight.x, pFarRight.y);
+            ctx.lineTo(pNearRight.x, pNearRight.y);
+            ctx.lineTo(pNearLeft.x, pNearLeft.y);
+            ctx.closePath();
+            ctx.fill();
+
+            // 磚塊內側砂岩顆粒與刻痕
+            ctx.fillStyle = 'rgba(42, 22, 5, 0.25)';
+            const midX = (pFarLeft.x + pNearRight.x) * 0.5;
+            const midY = (pFarLeft.y + pNearRight.y) * 0.5;
+            ctx.fillRect(midX - 2, midY - 1, 4, 2);
+
+            // 近端磚縫陰影線
+            ctx.strokeStyle = 'rgba(26, 13, 2, 0.72)';
+            ctx.lineWidth = Math.max(1.5, w / 320);
+            ctx.beginPath();
+            ctx.moveTo(pNearLeft.x, pNearLeft.y);
+            ctx.lineTo(pNearRight.x, pNearRight.y);
+            ctx.stroke();
+
+            // 遠端受光邊緣線
+            ctx.strokeStyle = 'rgba(255, 232, 185, 0.2)';
+            ctx.lineWidth = Math.max(1, w / 420);
+            ctx.beginPath();
+            ctx.moveTo(pFarLeft.x, pFarLeft.y);
+            ctx.lineTo(pFarRight.x, pFarRight.y);
+            ctx.stroke();
+          }
+        }
+
+        // 天花板橫向透視磚縫線
+        ctx.strokeStyle = 'rgba(36, 19, 4, 0.85)';
+        ctx.lineWidth = Math.max(1.4, w / 360);
+        for (let r = 1; r < ceilRows; r++) {
+          const t = Math.pow(r / ceilRows, 1.18);
+          const leftPt = projectCeiling(t, 0);
+          const rightPt = projectCeiling(t, 1);
+          ctx.beginPath();
+          ctx.moveTo(leftPt.x, leftPt.y);
+          ctx.lineTo(rightPt.x, rightPt.y);
+          ctx.stroke();
+        }
+
+        // 天花板交錯豎向透視磚縫線
+        for (let r = 0; r < ceilRows; r++) {
+          const t0 = Math.pow(r / ceilRows, 1.18);
+          const t1 = Math.pow((r + 1) / ceilRows, 1.18);
+          const stagger = (r % 2) * 0.5;
+
+          for (let c = 0; c <= ceilCols; c++) {
+            const rawU = (c + stagger - 0.5) / ceilCols;
+            if (rawU <= 0 || rawU >= 1) continue;
+            const farPt = projectCeiling(t0, rawU);
+            const nearPt = projectCeiling(t1, rawU);
+            ctx.beginPath();
+            ctx.moveTo(farPt.x, farPt.y);
+            ctx.lineTo(nearPt.x, nearPt.y);
+            ctx.stroke();
+          }
+        }
+
+        // 堆疊磚瓦塊面明暗與磚縫線條（左右牆皆以單一中央滅點收斂）
+        const rows = 8;
+        const depthSteps = 6;
+        const vpX = (innerLeft + innerRight) * 0.5;
+        const vpY = (innerTop + innerBottom) * 0.5;
+
+        // 輔助函式：以中央滅點 (vpX, vpY) 計算左側牆面任意深度 t (0=遠端黑牆邊緣, 1=近端畫面邊緣) 與高度 p (0=頂, 1=底) 的座標
+        function projectLeftWall(t, p) {
+          const outerX = 0;
+          const outerY = p * h;
+          const innerX = innerLeft;
+          const innerY = innerTop + (innerBottom - innerTop) * p;
+          const x = innerX + (outerX - innerX) * t;
+          const y = innerY + (outerY - innerY) * t;
+          return { x, y };
+        }
+
+        // 輔助函式：以中央滅點計算右側牆面任意深度 t (0=遠端黑牆邊緣, 1=近端畫面邊緣) 與高度 p (0=頂, 1=底) 的座標
+        function projectRightWall(t, p) {
+          const innerX = innerRight;
+          const innerY = innerTop + (innerBottom - innerTop) * p;
+          const outerX = w;
+          const outerY = p * h;
+          const x = innerX + (outerX - innerX) * t;
+          const y = innerY + (outerY - innerY) * t;
+          return { x, y };
+        }
+
+        for (let r = 0; r < rows; r++) {
+          const stagger = (r % 2) * 0.5;
+          const p0 = r / rows;
+          const p1 = (r + 1) / rows;
+
+          for (let c = 0; c < depthSteps; c++) {
+            // 左牆磚塊交錯深度區間（t0 較靠近遠端, t1 較靠近近端）
+            const lStart = Math.max(0, Math.min(depthSteps, c + stagger - 0.5));
+            const lEnd = Math.max(0, Math.min(depthSteps, c + stagger + 0.5));
+            if (lEnd > lStart) {
+              const t0 = lStart / depthSteps;
+              const t1 = lEnd / depthSteps;
+
+              const a = projectLeftWall(t0, p0);
+              const b = projectLeftWall(t1, p0);
+              const d = projectLeftWall(t1, p1);
+              const e = projectLeftWall(t0, p1);
+
+              const shade =
+                (r + c) % 3 === 0
+                  ? 'rgba(217, 172, 102, 0.08)'
+                  : (r + c) % 2 === 0
+                  ? 'rgba(14, 7, 1, 0.34)'
+                  : 'rgba(42, 22, 5, 0.22)';
+              ctx.fillStyle = shade;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.lineTo(d.x, d.y);
+              ctx.lineTo(e.x, e.y);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // 右牆磚塊交錯深度區間（t0 較靠近遠端, t1 較靠近近端）
+            const rStart = Math.max(0, Math.min(depthSteps, c + stagger - 0.5));
+            const rEnd = Math.max(0, Math.min(depthSteps, c + stagger + 0.5));
+            if (rEnd > rStart) {
+              const t0 = rStart / depthSteps;
+              const t1 = rEnd / depthSteps;
+
+              const a = projectRightWall(t0, p0);
+              const b = projectRightWall(t1, p0);
+              const d = projectRightWall(t1, p1);
+              const e = projectRightWall(t0, p1);
+
+              const rShade =
+                (r + c) % 3 === 0
+                  ? 'rgba(217, 172, 102, 0.08)'
+                  : (r + c) % 2 === 0
+                  ? 'rgba(14, 7, 1, 0.34)'
+                  : 'rgba(42, 22, 5, 0.22)';
+              ctx.fillStyle = rShade;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.lineTo(d.x, d.y);
+              ctx.lineTo(e.x, e.y);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+        }
+
+        // 左右牆面一點透視排線（所有透視線皆從中央滅點向外輻射延伸）
+        ctx.strokeStyle = 'rgba(36, 19, 4, 0.85)';
+        ctx.lineWidth = Math.max(1.4, w / 360);
+        for (let r = 1; r < rows; r++) {
+          const p = r / rows;
+          const lInner = projectLeftWall(0, p);
+          const lOuter = projectLeftWall(1, p);
+          ctx.beginPath();
+          ctx.moveTo(lInner.x, lInner.y);
+          ctx.lineTo(lOuter.x, lOuter.y);
+          ctx.stroke();
+
+          const rInner = projectRightWall(0, p);
+          const rOuter = projectRightWall(1, p);
+          ctx.beginPath();
+          ctx.moveTo(rInner.x, rInner.y);
+          ctx.lineTo(rOuter.x, rOuter.y);
+          ctx.stroke();
+        }
+
+        // 依遊戲難易度繪製牆壁裂紋（包含跨度更長、縫隙更深的巨大裂紋）
+        const diffCrackCount =
+          state.difficulty === 'hard' ? 16 : state.difficulty === 'normal' ? 9 : 4;
+        const giantCrackCount =
+          state.difficulty === 'hard' ? 6 : state.difficulty === 'normal' ? 3 : 1;
+        const crackStrokeW =
+          state.difficulty === 'hard'
+            ? Math.max(2.4, w / 230)
+            : state.difficulty === 'normal'
+            ? Math.max(1.8, w / 280)
+            : Math.max(1.4, w / 340);
+
+        for (let i = 0; i < diffCrackCount; i++) {
+          const isLeft = i % 2 === 0;
+          const isGiant = i < giantCrackCount;
+          const seedA = Math.sin(i * 19.73 + 3.1) * 0.5 + 0.5;
+          const seedB = Math.cos(i * 11.41 + 1.7) * 0.5 + 0.5;
+          const seedC = Math.sin(i * 29.17 + 5.3) * 0.5 + 0.5;
+
+          const tStart = isGiant
+            ? 0.22 + seedA * 0.56
+            : 0.14 + seedA * 0.72;
+          const pStart = isGiant
+            ? 0.12 + seedB * 0.65
+            : 0.08 + seedB * 0.82;
+          const projectFn = isLeft ? projectLeftWall : projectRightWall;
+          const p0 = projectFn(tStart, pStart);
+
+          // 裂紋延伸方向與折點（巨大裂紋具備多段長跨度與深淵縫隙）
+          const dirX = isLeft ? 1 : -1;
+          const lenScale = isGiant
+            ? state.difficulty === 'hard'
+              ? 2.6
+              : state.difficulty === 'normal'
+              ? 2.2
+              : 1.85
+            : state.difficulty === 'hard'
+            ? 1.25
+            : 0.95;
+          const dx1 = dirX * (16 + seedC * 22) * lenScale;
+          const dy1 = (-12 + seedA * 26) * lenScale;
+          const p1 = { x: p0.x + dx1, y: p0.y + dy1 };
+
+          const dx2 = dirX * (14 + seedB * 20) * lenScale;
+          const dy2 = (10 + seedC * 24) * lenScale;
+          const p2 = { x: p1.x + dx2, y: p1.y + dy2 };
+
+          const p3 = isGiant
+            ? {
+                x: p2.x + dirX * (16 + seedA * 22) * lenScale,
+                y: p2.y + (-8 + seedB * 26) * lenScale
+              }
+            : null;
+
+          const activeWidth = isGiant ? crackStrokeW * 1.9 : crackStrokeW;
+
+          // 裂紋深色陰影與外緣崩塌邊界
+          ctx.strokeStyle = isGiant ? 'rgba(6, 2, 0, 0.96)' : 'rgba(10, 4, 0, 0.92)';
+          ctx.lineWidth = activeWidth + (isGiant ? 2.2 : 1.1);
+          ctx.lineCap = 'square';
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          if (p3) ctx.lineTo(p3.x, p3.y);
+          ctx.stroke();
+
+          // 裂紋內部暗裂線
+          ctx.strokeStyle =
+            state.difficulty === 'hard' || isGiant
+              ? 'rgba(92, 12, 12, 0.85)'
+              : 'rgba(38, 18, 4, 0.82)';
+          ctx.lineWidth = activeWidth * 0.65;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          if (p3) ctx.lineTo(p3.x, p3.y);
+          ctx.stroke();
+
+          // 巨大裂紋增加次級分支裂紋
+          if (isGiant || state.difficulty !== 'easy') {
+            const branchScale = isGiant ? 1.85 : 1.0;
+            const bx = p1.x + dirX * (8 + seedA * 12) * branchScale;
+            const by = p1.y - (8 + seedC * 12) * branchScale;
+            ctx.strokeStyle = 'rgba(8, 3, 0, 0.92)';
+            ctx.lineWidth = activeWidth * 0.82;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(bx, by);
+            ctx.stroke();
+
+            if (p3) {
+              const bx2 = p2.x + dirX * (10 + seedB * 14) * branchScale;
+              const by2 = p2.y + (9 + seedA * 14) * branchScale;
+              ctx.beginPath();
+              ctx.moveTo(p2.x, p2.y);
+              ctx.lineTo(bx2, by2);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // 正前方遠端牆壁以全黑深淵呈現
+        ctx.fillStyle = '#030206';
+        ctx.fillRect(innerLeft, innerTop, innerRight - innerLeft, innerBottom - innerTop);
+        ctx.strokeStyle = 'rgba(217, 167, 96, 0.55)';
+        ctx.strokeRect(innerLeft, innerTop, innerRight - innerLeft, innerBottom - innerTop);
+
+        // 調暗後的土黃色透視地磚與完整格線
+        const floorGrad = ctx.createLinearGradient(0, innerBottom, 0, h);
+        floorGrad.addColorStop(0, '#291907');
+        floorGrad.addColorStop(1, '#5e411b');
+        ctx.fillStyle = floorGrad;
+        ctx.beginPath();
+        ctx.moveTo(innerLeft, innerBottom);
+        ctx.lineTo(innerRight, innerBottom);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(58, 34, 9, 0.65)';
+        for (let f = 1; f <= 6; f++) {
+          const ft = f / 7;
+          const fy = innerBottom + (h - innerBottom) * Math.pow(ft, 1.22);
+          const leftX = innerLeft + (0 - innerLeft) * Math.pow(ft, 1.22);
+          const rightX = innerRight + (w - innerRight) * Math.pow(ft, 1.22);
+          ctx.beginPath();
+          ctx.moveTo(leftX, fy);
+          ctx.lineTo(rightX, fy);
+          ctx.stroke();
+        }
+
+        for (let col = 1; col < 8; col++) {
+          const u = col / 8;
+          const topX = innerLeft + (innerRight - innerLeft) * u;
+          const botX = u * w;
+          ctx.beginPath();
+          ctx.moveTo(topX, innerBottom);
+          ctx.lineTo(botX, h);
+          ctx.stroke();
+        }
+
+        // 左右牆壁火把與暖光暈染陰影對比
+        const torchScale = Math.max(1.4, Math.min(2.6, w / 340));
+        const leftTorchX = innerLeft * 0.62;
+        const rightTorchX = innerRight + (w - innerRight) * 0.38;
+        const torchY = horizonY * 0.92;
+        const glowRadius = Math.max(48, w * 0.13) + Math.sin(phase * 10) * 3;
+
+        [leftTorchX, rightTorchX].forEach((tx, idx) => {
+          const glow = ctx.createRadialGradient(tx, torchY - 6 * torchScale, 4, tx, torchY, glowRadius);
+          glow.addColorStop(0, 'rgba(251, 191, 36, 0.28)');
+          glow.addColorStop(0.5, 'rgba(234, 88, 12, 0.11)');
+          glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(tx, torchY, glowRadius, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawTorch(ctx, tx, torchY, torchScale, phase + idx * 1.3);
+        });
+
+        // 整體邊緣深棕暗角
+        const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.14, w * 0.5, h * 0.5, w * 0.72);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0.18)');
+        vig.addColorStop(1, 'rgba(8, 4, 1, 0.78)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      function drawTargetSprite(ctx, w, h, target, phase) {
+        if (!target) return;
+        const deathT = state.animState.deathT;
+        if (target.hp <= 0 && deathT >= 1) return;
+        const bob = Math.sin(phase * 3.5) * 5;
+        const cx = w * 0.5;
+        const cy = h * 0.46 + bob;
+        const rawS = Math.max(2.4, Math.min(4.8, w / 210));
+        // 像素對齊輔助：確保像素塊邊緣銳利、不產生模糊半像素
+        const s = Math.max(2, Math.round(rawS));
+        const px = (v) => Math.round(v * s);
+
+        // 依目前遊戲難易度取得眼睛恐怖程度（0=簡單, 1=普通, 2=困難）
+        const diffLevel =
+          state.difficulty === 'hard' ? 2 : state.difficulty === 'easy' ? 0 : 1;
+        const eyePulse = Math.sin(phase * (6 + diffLevel * 5)) * 0.5 + 0.5;
+
+        // 輔助函式：在指定方塊眼框內繪製隨難度恐怖化的像素眼睛
+        function drawCreepyEye(ex, ey, ew, eh, baseIrisColor = '#ef4444') {
+          // 眼窩底色
+          ctx.fillStyle = '#090710';
+          ctx.fillRect(px(ex - 1), px(ey - 1), px(ew + 2), px(eh + 2));
+
+          if (diffLevel === 0) {
+            // 簡單難度：較溫和的像素眼神
+            ctx.fillStyle = baseIrisColor;
+            ctx.fillRect(px(ex), px(ey), px(ew), px(eh));
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px(ex + 1), px(ey + 1), px(Math.max(1.5, ew * 0.35)), px(Math.max(1.5, eh * 0.35)));
+            return;
+          }
+
+          // 普通與困難難度：血紅/熾熱虹膜、銳利眉壓與裂瞳/血絲光暈
+          const irisColor = diffLevel === 2 ? '#ff1e42' : baseIrisColor;
+          ctx.fillStyle = irisColor;
+          ctx.fillRect(px(ex), px(ey), px(ew), px(eh));
+
+          // 困難難度增加外溢血光
+          if (diffLevel === 2) {
+            ctx.fillStyle = `rgba(239, 68, 68, ${0.22 + eyePulse * 0.24})`;
+            ctx.fillRect(px(ex - 2.5), px(ey - 2.5), px(ew + 5), px(eh + 5));
+            ctx.fillStyle = irisColor;
+            ctx.fillRect(px(ex), px(ey), px(ew), px(eh));
+          }
+
+          // 兇狠斜壓眼瞼
+          ctx.fillStyle = '#090710';
+          ctx.fillRect(px(ex - 1), px(ey - 1), px(ew + 2), px(Math.max(1.5, eh * 0.28)));
+
+          // 垂直裂瞳或發光核心
+          const slitW = Math.max(1.5, ew * 0.26);
+          const slitX = ex + ew * 0.5 - slitW * 0.5;
+          ctx.fillStyle = diffLevel === 2 ? '#fef08a' : '#090710';
+          ctx.fillRect(px(slitX), px(ey + eh * 0.2), px(slitW), px(eh * 0.72));
+
+          // 高光點
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(
+            px(ex + 1),
+            px(ey + Math.max(1.5, eh * 0.3)),
+            px(Math.max(1.5, ew * 0.25)),
+            px(Math.max(1.5, eh * 0.25))
+          );
+
+          // 困難難度額外多一顆狂氣血瞳反光
+          if (diffLevel === 2 && eyePulse > 0.35) {
+            ctx.fillStyle = '#ff9aa2';
+            ctx.fillRect(px(ex + ew - 2.5), px(ey + eh - 2.5), px(1.8), px(1.8));
+          }
+        }
+
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        ctx.imageSmoothingEnabled = false;
+
+        // 死亡動畫：閃爍、縮小下沉與淡出
+        if (target.hp <= 0) {
+          const k = Math.min(1, deathT);
+          ctx.globalAlpha = Math.max(0, 1 - k) * (Math.floor(k * 12) % 2 === 0 ? 1 : 0.45);
+          ctx.translate(0, px(18 * k));
+          ctx.scale(1 + k * 0.25, Math.max(0.05, 1 - k));
+        }
+        // 受擊白閃
+        if (state.animState.hitFlash > 0) {
+          ctx.filter = 'brightness(2.6) saturate(0.3)';
+        }
+
+        // 地面像素階梯陰影
+        ctx.fillStyle = 'rgba(20, 11, 3, 0.68)';
+        for (let row = -5; row <= 5; row++) {
+          const span = Math.round(27 * Math.cos((row / 6) * (Math.PI * 0.45)));
+          ctx.fillRect(px(-span), px(25 + row * 1.4 - bob / s), px(span * 2), px(1.6));
+        }
+
+        const kind = target.sprite || 'slime';
+        const pulse = Math.sin(phase * 8) * 0.5 + 0.5;
+
+        // 怪物周圍深淵像素光暈與垂掛絲線細節
+        ctx.fillStyle =
+          kind.startsWith('boss') || kind === 'deer_monster'
+            ? `rgba(185, 28, 28, ${0.14 + pulse * 0.08})`
+            : 'rgba(15, 10, 26, 0.24)';
+        ctx.fillRect(px(-30), px(-30), px(60), px(58));
+
+        if (kind === 'chest') {
+          // 像素寶箱怪：木紋肌理、刻痕、鐵件角護、垂掛黏液與獠牙
+          ctx.fillStyle = '#3b1503';
+          ctx.fillRect(px(-23), px(-3), px(46), px(26));
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(px(-23), px(-3), px(38), px(24));
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(px(-21), px(-1), px(26), px(6));
+          ctx.fillRect(px(-21), px(8), px(24), px(5));
+          ctx.fillStyle = '#a16207';
+          ctx.fillRect(px(-19), px(0), px(12), px(2));
+          ctx.fillRect(px(-18), px(9), px(10), px(2));
+          ctx.fillStyle = '#240b01';
+          ctx.fillRect(px(-22), px(5), px(44), px(2));
+          ctx.fillRect(px(-22), px(14), px(44), px(2));
+
+          // 寶箱上蓋立體光影與木紋細節
+          ctx.fillStyle = '#4c1c05';
+          ctx.fillRect(px(-23), px(-23), px(46), px(18));
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(px(-22), px(-22), px(36), px(14));
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(px(-20), px(-20), px(28), px(4));
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(px(-18), px(-19), px(14), px(2));
+          ctx.fillStyle = '#451a03';
+          ctx.fillRect(px(-14), px(-15), px(8), px(2));
+          ctx.fillRect(px(4), px(-14), px(7), px(2));
+
+          // 強化鐵邊與立體鉚釘
+          ctx.strokeStyle = '#eab308';
+          ctx.lineWidth = px(3);
+          ctx.strokeRect(px(-23), px(-23), px(46), px(46));
+          ctx.strokeStyle = '#090710';
+          ctx.lineWidth = px(1.8);
+          ctx.strokeRect(px(-24.5), px(-24.5), px(49), px(49));
+          ctx.fillStyle = '#fef9c3';
+          ctx.fillRect(px(-21), px(-21), px(3), px(3));
+          ctx.fillRect(px(18), px(-21), px(3), px(3));
+          ctx.fillRect(px(-21), px(18), px(3), px(3));
+          ctx.fillRect(px(18), px(18), px(3), px(3));
+
+          // 內部深淵裂縫、白牙、垂掛血絲與發光魔眼
+          ctx.fillStyle = '#050308';
+          ctx.fillRect(px(-17), px(-6), px(34), px(9));
+          ctx.fillStyle = '#f8fafc';
+          for (let dx = -14; dx <= 10; dx += 6) {
+            ctx.fillRect(px(dx), px(-5), px(3), px(3));
+            ctx.fillRect(px(dx + 2), px(0), px(3), px(3));
+          }
+          // 血跡滴落與猩紅邪眼
+          ctx.fillStyle = '#991b1b';
+          ctx.fillRect(px(-15), px(3), px(2.5), px(8));
+          ctx.fillRect(px(-6), px(3), px(2), px(10));
+          ctx.fillRect(px(12), px(3), px(2.5), px(7));
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(px(-15), px(6), px(2.5), px(4));
+          ctx.fillRect(px(12), px(5), px(2.5), px(3));
+          drawCreepyEye(-11, -3, 6, 3, '#ef4444');
+          drawCreepyEye(5, -3, 6, 3, '#ef4444');
+
+          // 金色鎖扣與鎖孔
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(px(-5), px(-12), px(10), px(10));
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(px(-4), px(-11), px(4), px(2));
+          ctx.fillStyle = '#1e1b4b';
+          ctx.fillRect(px(-1.5), px(-9), px(3), px(5));
+        } else if (kind === 'deer_monster') {
+          // 暗黑鹿頭怪：染血分叉鹿角、肌理陰影、垂掛血絲、肋骨與白骨鹿首
+          ctx.strokeStyle = '#090710';
+          ctx.lineWidth = px(6);
+          ctx.lineCap = 'square';
+          ctx.lineJoin = 'miter';
+          ctx.beginPath();
+          ctx.moveTo(px(-7), px(-22));
+          ctx.lineTo(px(-10), px(-34));
+          ctx.lineTo(px(-20), px(-42));
+          ctx.moveTo(px(-10), px(-34));
+          ctx.lineTo(px(-6), px(-45));
+          ctx.moveTo(px(-14), px(-38));
+          ctx.lineTo(px(-22), px(-33));
+          ctx.moveTo(px(7), px(-22));
+          ctx.lineTo(px(10), px(-34));
+          ctx.lineTo(px(20), px(-42));
+          ctx.moveTo(px(10), px(-34));
+          ctx.lineTo(px(6), px(-45));
+          ctx.moveTo(px(14), px(-38));
+          ctx.lineTo(px(22), px(-33));
+          ctx.stroke();
+
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = px(3.2);
+          ctx.beginPath();
+          ctx.moveTo(px(-7), px(-22));
+          ctx.lineTo(px(-10), px(-34));
+          ctx.lineTo(px(-20), px(-42));
+          ctx.moveTo(px(-10), px(-34));
+          ctx.lineTo(px(-6), px(-45));
+          ctx.moveTo(px(-14), px(-38));
+          ctx.lineTo(px(-22), px(-33));
+          ctx.moveTo(px(7), px(-22));
+          ctx.lineTo(px(10), px(-34));
+          ctx.lineTo(px(20), px(-42));
+          ctx.moveTo(px(10), px(-34));
+          ctx.lineTo(px(6), px(-45));
+          ctx.moveTo(px(14), px(-38));
+          ctx.lineTo(px(22), px(-33));
+          ctx.stroke();
+
+          // 鹿角染血方塊像素與血滴細節
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(px(-20), px(-42), px(4.5), px(5));
+          ctx.fillRect(px(-8), px(-44), px(4), px(5));
+          ctx.fillRect(px(16), px(-41), px(4.5), px(5));
+          ctx.fillRect(px(6), px(-43), px(4), px(5));
+          ctx.fillStyle = '#991b1b';
+          ctx.fillRect(px(-13), px(-36), px(3), px(6));
+          ctx.fillRect(px(11), px(-36), px(3), px(6));
+
+          // 方塊腿部肌理與利爪腳掌
+          ctx.fillStyle = '#120a06';
+          ctx.fillRect(px(-15), px(8), px(9), px(16));
+          ctx.fillRect(px(6), px(8), px(9), px(16));
+          ctx.strokeStyle = '#07050a';
+          ctx.lineWidth = px(1.6);
+          ctx.strokeRect(px(-15), px(8), px(9), px(16));
+          ctx.strokeRect(px(6), px(8), px(9), px(16));
+          ctx.fillStyle = '#24140d';
+          ctx.fillRect(px(-14), px(9), px(4), px(14));
+          ctx.fillRect(px(7), px(9), px(4), px(14));
+          ctx.fillStyle = '#3b2218';
+          ctx.fillRect(px(-13), px(12), px(2), px(5));
+          ctx.fillRect(px(8), px(14), px(2), px(5));
+          ctx.fillStyle = '#2d1a12';
+          ctx.fillRect(px(-16), px(20), px(11), px(5));
+          ctx.fillRect(px(5), px(20), px(11), px(5));
+
+          // 前傾方塊軀幹、肌理刻線、垂掛絲線與暗紅胸腔肋骨
+          ctx.fillStyle = '#24150e';
+          ctx.fillRect(px(-16), px(-10), px(32), px(22));
+          ctx.fillStyle = '#382117';
+          ctx.fillRect(px(-15), px(-9), px(6), px(18));
+          ctx.fillStyle = '#4a2c1d';
+          ctx.fillRect(px(-13), px(-7), px(3), px(10));
+          ctx.fillStyle = '#120a06';
+          ctx.fillRect(px(3), px(-10), px(13), px(22));
+          ctx.strokeStyle = '#07050a';
+          ctx.lineWidth = px(1.8);
+          ctx.strokeRect(px(-16), px(-10), px(32), px(22));
+
+          // 左側毛刺/骨刺與垂掛腐絲
+          ctx.fillStyle = '#3b2218';
+          for (let ry = -6; ry <= 6; ry += 4) {
+            ctx.fillRect(px(-22), px(ry), px(6), px(2.5));
+          }
+          ctx.fillStyle = '#1c110c';
+          ctx.fillRect(px(-18), px(10), px(2), px(9));
+          ctx.fillRect(px(-12), px(11), px(2), px(7));
+          ctx.fillStyle = '#991b1b';
+          ctx.fillRect(px(-2), px(8), px(2), px(11));
+
+          // 胸口暗紅肉腔與白骨肋骨
+          ctx.fillStyle = '#991b1b';
+          ctx.fillRect(px(-9), px(-4), px(14), px(13));
+          ctx.fillStyle = '#450a0a';
+          ctx.fillRect(px(-7), px(-2), px(10), px(9));
+          ctx.fillStyle = '#e2e8f0';
+          for (let by = -2; by <= 6; by += 4) {
+            ctx.fillRect(px(-10), px(by), px(14), px(2.5));
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px(-9), px(by), px(8), px(1));
+            ctx.fillStyle = '#e2e8f0';
+          }
+
+          // 方塊長臂與彎爪
+          ctx.fillStyle = '#1d100b';
+          ctx.fillRect(px(-22), px(-8), px(7), px(22));
+          ctx.fillRect(px(15), px(-6), px(7), px(22));
+          ctx.fillStyle = '#2d1a12';
+          ctx.fillRect(px(-20), px(-5), px(3), px(12));
+          ctx.fillRect(px(17), px(-3), px(3), px(12));
+          ctx.strokeStyle = '#07050a';
+          ctx.lineWidth = px(1.5);
+          ctx.strokeRect(px(-22), px(-8), px(7), px(22));
+          ctx.strokeRect(px(15), px(-6), px(7), px(22));
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(px(-22), px(14), px(2.5), px(5));
+          ctx.fillRect(px(-18.5), px(14), px(2.5), px(5));
+          ctx.fillRect(px(15), px(16), px(2.5), px(5));
+          ctx.fillRect(px(18.5), px(16), px(2.5), px(5));
+
+          // 鹿頭骨方塊頭部與向前伸出的長吻部
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(px(-12), px(-23), px(22), px(17));
+          ctx.fillStyle = '#f1f5f9';
+          ctx.fillRect(px(-11), px(-22), px(16), px(14));
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(px(4), px(-22), px(6), px(15));
+          ctx.strokeStyle = '#090710';
+          ctx.lineWidth = px(1.6);
+          ctx.strokeRect(px(-12), px(-23), px(22), px(17));
+
+          // 向前突出的鹿吻與鼻端
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(px(6), px(-15), px(18), px(10));
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(px(7), px(-14), px(14), px(4));
+          ctx.fillStyle = '#090710';
+          ctx.fillRect(px(20), px(-15), px(4), px(4));
+          ctx.strokeStyle = '#090710';
+          ctx.lineWidth = px(1.5);
+          ctx.strokeRect(px(6), px(-15), px(18), px(10));
+
+          // 暗黑眼窩與熾紅方塊眼睛（帶脈動邪光）
+          ctx.fillStyle = '#090710';
+          ctx.fillRect(px(-10), px(-20), px(10), px(10));
+          drawCreepyEye(-8, -18, 6, 6, pulse > 0.5 ? '#ef4444' : '#b91c1c');
+
+          // 血跡與尖齒
+          ctx.fillStyle = '#7f1d1d';
+          ctx.fillRect(px(5), px(-6), px(18), px(5));
+          ctx.fillStyle = '#f8fafc';
+          for (let dx = 7; dx <= 20; dx += 4) {
+            ctx.fillRect(px(dx), px(-6), px(2.2), px(3.5));
+          }
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(px(9), px(-2), px(3), px(6));
+          ctx.fillRect(px(16), px(-2), px(3), px(5));
+        } else if (kind.startsWith('boss')) {
+          // 像素暗黑 Boss：肌肉/盔甲像素肌理、垂掛血絲、王冠寶石與深淵眼眸
+          const bodyColor = kind === 'boss_lich' ? '#3b0764' : '#2d4a22';
+          const lightColor = kind === 'boss_lich' ? '#6b21a8' : '#4b7335';
+          const shadowColor = kind === 'boss_lich' ? '#1e0336' : '#182912';
+          const trimColor = kind === 'boss_lich' ? '#f43f5e' : '#ef4444';
+
+          // 方塊深淵外框光環
+          ctx.strokeStyle = trimColor;
+          ctx.lineWidth = px(2.6);
+          ctx.strokeRect(px(-32), px(-31), px(64), px(56));
+
+          // 巨型方塊軀幹、像素肌肉紋理、高光與右側暗部
+          ctx.fillStyle = bodyColor;
+          ctx.fillRect(px(-24), px(-22), px(48), px(44));
+          ctx.fillStyle = lightColor;
+          ctx.fillRect(px(-22), px(-20), px(22), px(38));
+          ctx.fillStyle = '#86efac';
+          ctx.globalAlpha = 0.14;
+          ctx.fillRect(px(-21), px(-19), px(6), px(28));
+          ctx.fillRect(px(-14), px(-14), px(4), px(16));
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = shadowColor;
+          ctx.fillRect(px(4), px(-22), px(20), px(44));
+          ctx.strokeStyle = '#090710';
+          ctx.lineWidth = px(2);
+          ctx.strokeRect(px(-24), px(-22), px(48), px(44));
+
+          // 垂掛暗絲與血滴細節
+          ctx.fillStyle = '#090710';
+          ctx.fillRect(px(-21), px(2), px(2), px(12));
+          ctx.fillRect(px(-17), px(4), px(2), px(9));
+          ctx.fillRect(px(18), px(1), px(2), px(11));
+          ctx.fillStyle = '#b91c1c';
+          ctx.fillRect(px(-2), px(14), px(2), px(10));
+          ctx.fillRect(px(3), px(14), px(2), px(7));
+
+          // 胸甲血裂紋與中心怨核
+          ctx.fillStyle = '#090710';
+          ctx.fillRect(px(-16), px(1), px(32), px(4));
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(px(-4), px(-2), px(8), px(8));
+          ctx.fillRect(px(-2), px(6), px(3), px(8));
+          ctx.fillStyle = '#fef2f2';
+          ctx.fillRect(px(-2), px(0), px(3), px(3));
+
+          // 方塊肩甲與尖刺
+          ctx.fillStyle = '#1e1b4b';
+          ctx.fillRect(px(-31), px(-14), px(7), px(12));
+          ctx.fillRect(px(24), px(-14), px(7), px(12));
+          ctx.strokeStyle = '#090710';
+          ctx.lineWidth = px(1.6);
+          ctx.strokeRect(px(-31), px(-14), px(7), px(12));
+          ctx.strokeRect(px(24), px(-14), px(7), px(12));
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(px(-30), px(-13), px(3), px(4));
+          ctx.fillRect(px(25), px(-13), px(3), px(4));
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(px(-34), px(-22), px(4), px(8));
+          ctx.fillRect(px(30), px(-22), px(4), px(8));
+
+          // 方塊王冠/彎角與血晶
+          ctx.fillStyle = '#7f1d1d';
+          ctx.fillRect(px(-20), px(-29), px(6), px(7));
+          ctx.fillRect(px(14), px(-29), px(6), px(7));
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(px(-22), px(-33), px(4), px(5));
+          ctx.fillRect(px(18), px(-33), px(4), px(5));
+          ctx.fillStyle = '#450a0a';
+          ctx.fillRect(px(-14), px(-27), px(28), px(5));
+          ctx.strokeStyle = '#090710';
+          ctx.lineWidth = px(1.5);
+          ctx.strokeRect(px(-14), px(-27), px(28), px(5));
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(px(-2), px(-26), px(4), px(3));
+
+          // 怨毒雙眼與裂瞳
+          ctx.fillStyle = '#090710';
+          ctx.fillRect(px(-16), px(-12), px(11), px(9));
+          ctx.fillRect(px(5), px(-12), px(11), px(9));
+          drawCreepyEye(-14, -10, 7, 5, '#dc2626');
+          drawCreepyEye(7, -10, 7, 5, '#dc2626');
+
+          // 方塊鋸齒獠牙與血跡
+          ctx.fillStyle = '#f8fafc';
+          for (let tx = -14; tx <= 10; tx += 8) {
+            ctx.fillRect(px(tx), px(9), px(5), px(6));
+          }
+          ctx.fillStyle = '#991b1b';
+          ctx.fillRect(px(-10), px(14), px(3), px(6));
+          ctx.fillRect(px(7), px(14), px(3), px(6));
+        } else {
+          // 像素小怪（史萊姆、骷髏怪、哥布林、手手怪）
+          if (kind === 'slime') {
+            // 暗黑怨毒史萊姆：像素果凍肌理、氣泡刻線、血紅裂眼與黑框
+            ctx.fillStyle = 'rgba(20, 83, 45, 0.94)';
+            ctx.fillRect(px(-20), px(-12), px(40), px(32));
+            ctx.fillStyle = 'rgba(22, 101, 52, 0.85)';
+            ctx.fillRect(px(-18), px(-10), px(24), px(24));
+            ctx.fillStyle = 'rgba(6, 38, 19, 0.65)';
+            ctx.fillRect(px(8), px(-10), px(11), px(29));
+            ctx.strokeStyle = '#090710';
+            ctx.lineWidth = px(1.9);
+            ctx.strokeRect(px(-20), px(-12), px(40), px(32));
+
+            // 內部氣泡與果凍紋理塊
+            ctx.fillStyle = 'rgba(134, 239, 172, 0.35)';
+            ctx.fillRect(px(-15), px(5), px(4), px(4));
+            ctx.fillRect(px(4), px(8), px(3), px(3));
+
+            // 頂部果凍高光塊
+            ctx.fillStyle = 'rgba(220, 252, 231, 0.88)';
+            ctx.fillRect(px(-15), px(-11), px(8), px(6));
+            ctx.fillRect(px(-5), px(-11), px(4), px(4));
+
+            // 血紅邪眼與裂瞳
+            ctx.fillStyle = '#090710';
+            ctx.fillRect(px(-12), px(-5), px(8), px(8));
+            ctx.fillRect(px(4), px(-5), px(8), px(8));
+            drawCreepyEye(-10.5, -3.5, 5, 5, '#ef4444');
+            drawCreepyEye(5.5, -3.5, 5, 5, '#ef4444');
+
+            // 底部滲出暗紅腐液與垂絲
+            ctx.fillStyle = '#991b1b';
+            ctx.fillRect(px(-14), px(14), px(4), px(8));
+            ctx.fillRect(px(9), px(13), px(4), px(9));
+          } else if (kind === 'skeleton') {
+            // 骷髏怪：像素斗篷皺摺、白骨頭顱裂紋、血紅魂火眼眶與肋骨
+            ctx.fillStyle = '#1e1b4b';
+            ctx.fillRect(px(-20), px(-14), px(40), px(36));
+            ctx.fillStyle = '#312e81';
+            ctx.fillRect(px(-18), px(-12), px(14), px(32));
+            ctx.fillStyle = '#4338ca';
+            ctx.fillRect(px(-16), px(-10), px(3), px(22));
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(px(8), px(-13), px(11), px(34));
+            ctx.strokeStyle = '#090710';
+            ctx.lineWidth = px(1.9);
+            ctx.strokeRect(px(-20), px(-14), px(40), px(36));
+
+            // 方塊白骨頭顱與側影
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(px(-14), px(-22), px(28), px(22));
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(px(-12), px(-20), px(18), px(15));
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(px(8), px(-21), px(6), px(20));
+            ctx.strokeStyle = '#090710';
+            ctx.lineWidth = px(1.6);
+            ctx.strokeRect(px(-14), px(-22), px(28), px(22));
+
+            // 頭骨裂紋與血紅魂火眼眶
+            ctx.fillStyle = '#090710';
+            ctx.fillRect(px(-11), px(-16), px(8), px(8));
+            ctx.fillRect(px(3), px(-16), px(8), px(8));
+            ctx.fillRect(px(-2), px(-21), px(2), px(6));
+            ctx.fillRect(px(5), px(-21), px(2), px(4));
+            drawCreepyEye(-9, -14, 4, 4, '#ef4444');
+            drawCreepyEye(5, -14, 4, 4, '#ef4444');
+
+            // 方塊牙齒與胸骨肋骨
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(px(-1.5), px(-8), px(3), px(4));
+            ctx.fillRect(px(-7), px(1), px(2.5), px(5));
+            ctx.fillRect(px(-1.2), px(1), px(2.5), px(5));
+            ctx.fillRect(px(4.5), px(1), px(2.5), px(5));
+            ctx.fillStyle = '#991b1b';
+            ctx.fillRect(px(-4), px(6), px(8), px(3));
+            ctx.fillRect(px(-2), px(9), px(2), px(6));
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(px(-1.5), px(9), px(3), px(11));
+            ctx.fillRect(px(-9), px(10), px(18), px(2.5));
+            ctx.fillRect(px(-8), px(15), px(16), px(2.5));
+          } else if (kind === 'goblin') {
+            // 哥布林：像素皮膚疙瘩、血紅頭巾、銳利尖耳、皮甲扣環與毒刃
+            ctx.fillStyle = '#14532d';
+            ctx.fillRect(px(-15), px(-16), px(30), px(23));
+            ctx.fillStyle = '#16a34a';
+            ctx.fillRect(px(-13), px(-15), px(20), px(18));
+            ctx.fillStyle = '#4ade80';
+            ctx.fillRect(px(-11), px(-14), px(10), px(5));
+            ctx.fillStyle = '#15803d';
+            ctx.fillRect(px(-12), px(-6), px(3), px(3));
+            ctx.fillRect(px(4), px(-5), px(3), px(3));
+            ctx.strokeStyle = '#090710';
+            ctx.lineWidth = px(1.7);
+            ctx.strokeRect(px(-15), px(-16), px(30), px(23));
+
+            // 血紅頭巾與皺摺光影
+            ctx.fillStyle = '#7f1d1d';
+            ctx.fillRect(px(-16), px(-19), px(32), px(6));
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(px(-14), px(-18), px(22), px(3));
+            ctx.strokeStyle = '#090710';
+            ctx.lineWidth = px(1.5);
+            ctx.strokeRect(px(-16), px(-19), px(32), px(6));
+
+            // 左右方塊尖耳
+            ctx.fillStyle = '#15803d';
+            ctx.fillRect(px(-25), px(-13), px(10), px(5));
+            ctx.fillRect(px(-28), px(-15), px(5), px(3));
+            ctx.fillRect(px(15), px(-13), px(10), px(5));
+            ctx.fillRect(px(23), px(-15), px(5), px(3));
+            ctx.strokeStyle = '#090710';
+            ctx.lineWidth = px(1.4);
+            ctx.strokeRect(px(-25), px(-13), px(10), px(5));
+            ctx.strokeRect(px(15), px(-13), px(10), px(5));
+
+            // 方塊皮甲軀幹與金屬扣環
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(px(-14), px(7), px(28), px(15));
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(px(-12), px(8), px(18), px(12));
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(px(-10), px(9), px(10), px(3));
+            ctx.strokeStyle = '#090710';
+            ctx.lineWidth = px(1.7);
+            ctx.strokeRect(px(-14), px(7), px(28), px(15));
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(px(-3), px(12), px(6), px(5));
+
+            // 兇惡紅眼、裂瞳與獠牙
+            ctx.fillStyle = '#090710';
+            ctx.fillRect(px(-11), px(-11), px(8), px(6));
+            ctx.fillRect(px(3), px(-11), px(8), px(6));
+            drawCreepyEye(-9.5, -9.5, 5, 3.5, '#ef4444');
+            drawCreepyEye(4.5, -9.5, 5, 3.5, '#ef4444');
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(px(-7), px(1), px(3), px(5));
+            ctx.fillRect(px(4), px(1), px(3), px(5));
+            ctx.fillStyle = '#991b1b';
+            ctx.fillRect(px(-2), px(4), px(4), px(4));
+
+            // 右側方塊毒匕首與護手
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(px(19), px(10), px(9), px(3));
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(px(21), px(-3), px(5), px(13));
+            ctx.strokeStyle = '#090710';
+            ctx.lineWidth = px(1.4);
+            ctx.strokeRect(px(21), px(-3), px(5), px(13));
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(px(22), px(1), px(3), px(7));
+          } else if (kind === 'hand_monster') {
+            // 手手怪：像素掌紋、五根手指銀爪與中央方塊邪眼
+            ctx.fillStyle = '#4c1d95';
+            ctx.fillRect(px(-16), px(-4), px(32), px(24));
+            ctx.fillStyle = '#7e22ce';
+            ctx.fillRect(px(-14), px(-3), px(20), px(18));
+            ctx.fillStyle = '#a855f7';
+            ctx.fillRect(px(-12), px(-2), px(10), px(6));
+            ctx.fillStyle = '#3b0764';
+            ctx.fillRect(px(-12), px(14), px(14), px(2));
+            ctx.fillStyle = '#2e1065';
+            ctx.fillRect(px(8), px(-3), px(7), px(22));
+            ctx.strokeStyle = '#090710';
+            ctx.lineWidth = px(1.8);
+            ctx.strokeRect(px(-16), px(-4), px(32), px(24));
+
+            const fingers = [
+              { x: -18, y: -22, w: 6, h: 19 },
+              { x: -9, y: -26, w: 6, h: 23 },
+              { x: 0, y: -28, w: 6.5, h: 25 },
+              { x: 9, y: -25, w: 6, h: 22 },
+              { x: 18, y: -20, w: 6, h: 17 }
+            ];
+            fingers.forEach((f) => {
+              ctx.fillStyle = '#581c87';
+              ctx.fillRect(px(f.x - f.w * 0.5), px(f.y), px(f.w), px(f.h));
+              ctx.fillStyle = '#7e22ce';
+              ctx.fillRect(px(f.x - f.w * 0.4), px(f.y + 3), px(f.w * 0.45), px(f.h - 4));
+              ctx.strokeStyle = '#090710';
+              ctx.lineWidth = px(1.4);
+              ctx.strokeRect(px(f.x - f.w * 0.5), px(f.y), px(f.w), px(f.h));
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillRect(px(f.x - f.w * 0.4), px(f.y - 5), px(f.w * 0.8), px(6));
+              ctx.fillStyle = '#dc2626';
+              ctx.fillRect(px(f.x - f.w * 0.25), px(f.y - 2), px(f.w * 0.5), px(3));
+            });
+
+            // 手腕方塊血環與垂掛血絲
+            ctx.fillStyle = '#991b1b';
+            ctx.fillRect(px(-15), px(16), px(30), px(4));
+            ctx.fillRect(px(-8), px(20), px(2), px(6));
+            ctx.strokeStyle = '#090710';
+            ctx.lineWidth = px(1.4);
+            ctx.strokeRect(px(-15), px(16), px(30), px(4));
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(px(-12), px(16.5), px(10), px(1.5));
+
+            // 手掌中央方塊邪眼
+            ctx.fillStyle = '#1e1b4b';
+            ctx.fillRect(px(-9), px(1), px(18), px(12));
+            ctx.strokeStyle = '#090710';
+            ctx.lineWidth = px(1.4);
+            ctx.strokeRect(px(-9), px(1), px(18), px(12));
+            drawCreepyEye(-6, 2.5, 12, 9, '#ef4444');
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // ===== 像素粒子系統（座標以畫面比例儲存，適應任何尺寸） =====
+      const particles = [];
+      function spawnParticles(count, colors, opts = {}) {
+        const cx = opts.x ?? 0.5;
+        const cy = opts.y ?? 0.44;
+        const speed = opts.speed ?? 0.55;
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const v = speed * (0.35 + Math.random() * 0.75);
+          particles.push({
+            x: cx + (Math.random() - 0.5) * 0.04,
+            y: cy + (Math.random() - 0.5) * 0.04,
+            vx: Math.cos(ang) * v * 0.6,
+            vy: Math.sin(ang) * v - (opts.lift ?? 0.25),
+            life: 0.6 + Math.random() * 0.6,
+            age: 0,
+            size: (opts.size ?? 4) * (0.6 + Math.random() * 0.8),
+            color: colors[Math.floor(Math.random() * colors.length)],
+            gravity: opts.gravity ?? 1.1
+          });
+        }
+      }
+      function updateParticles(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.age += dt;
+          if (p.age >= p.life) { particles.splice(i, 1); continue; }
+          p.vy += p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+      }
+      function drawParticles(ctx, w, h) {
+        const unit = Math.max(1.5, w / 360);
+        particles.forEach((p) => {
+          const a = 1 - p.age / p.life;
+          ctx.globalAlpha = Math.max(0, a);
+          ctx.fillStyle = p.color;
+          const sz = Math.round(p.size * unit);
+          ctx.fillRect(Math.round(p.x * w - sz / 2), Math.round(p.y * h - sz / 2), sz, sz);
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      function drawDroppedLoot(ctx, w, h, droppedLoot, phase) {
+        if (!droppedLoot) return;
+        const bounce = Math.abs(Math.sin(phase * 6)) * 6;
+        const cx = w * 0.5;
+        const cy = h * 0.62 - bounce;
+        const s = Math.max(2.2, Math.min(3.8, w / 240));
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // 地面發光圈
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(0, 8 * s + bounce, 18 * s, 6 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 藥水瓶像素外觀（紅色補血 / 藍色魔力）
+        const isHp = droppedLoot.type === 'hp';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-4 * s, -12 * s, 8 * s, 4 * s);
+        ctx.fillStyle = isHp ? '#f43f5e' : '#3b82f6';
+        ctx.beginPath();
+        ctx.roundRect(-10 * s, -8 * s, 20 * s, 16 * s, 5 * s);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-6 * s, -5 * s, 4 * s, 4 * s);
+
+        ctx.restore();
+      }
+
+      return {
+        renderDungeon(canvas, stageInfo, target, phase, droppedLoot = null) {
+          if (!canvas) return;
+          const rect = canvas.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const targetW = Math.max(1, Math.floor(rect.width * dpr));
+          const targetH = Math.max(1, Math.floor(rect.height * dpr));
+
+          if (canvas.width !== targetW || canvas.height !== targetH) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+          }
+
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+
+          drawCorridor(ctx, canvas.width, canvas.height, stageInfo, phase);
+          drawTargetSprite(ctx, canvas.width, canvas.height, target, phase);
+          drawDroppedLoot(ctx, canvas.width, canvas.height, droppedLoot, phase);
+          drawParticles(ctx, canvas.width, canvas.height);
+        },
+        spawnParticles,
+        updateParticles
+      };
+    })();
+
+    /**
+     * =========================================================================
+     * 7. 單字題目產生器（1 個中文單字 + 3 個英文單字選項）
+     * =========================================================================
+     */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function generateQuestion(maxTier = 1) {
+      const preset = DIFFICULTY_PRESETS[state.difficulty] || DIFFICULTY_PRESETS.normal;
+      const effectiveMaxTier = Math.max(
+        preset.minTier,
+        Math.min(preset.maxTier, maxTier + (preset.tierOffset || 0))
+      );
+      const effectiveMinTier = Math.max(
+        preset.minTier,
+        Math.min(effectiveMaxTier, effectiveMaxTier - 1)
+      );
+
+      let pool = ALL_WORDS.filter(
+        (w) => w.tier >= effectiveMinTier && w.tier <= effectiveMaxTier
+      );
+      if (pool.length < 3) {
+        pool = ALL_WORDS.filter((w) => w.tier <= effectiveMaxTier);
+      }
+      const candidates = pool.length >= 3 ? pool : ALL_WORDS;
+
+      let unused = candidates.filter((w) => !state.usedWordKeys.has(w.en));
+      if (unused.length === 0) {
+        state.usedWordKeys.clear();
+        unused = candidates;
+      }
+
+      const targetWord = unused[Math.floor(Math.random() * unused.length)];
+      state.usedWordKeys.add(targetWord.en);
+
+      // 依難度挑選干擾選項：困難模式優先挑選同階或更高階單字，簡單模式優先挑選較基礎單字
+      const distractorPool = ALL_WORDS.filter((w) => w.en !== targetWord.en);
+      const sortedDistractors = [...distractorPool].sort((a, b) => {
+        if (state.difficulty === 'hard') {
+          const distA = Math.abs(b.tier - targetWord.tier);
+          const distB = Math.abs(a.tier - targetWord.tier);
+          return b.tier - a.tier || distB - distA;
+        }
+        if (state.difficulty === 'easy') {
+          return a.tier - b.tier || Math.abs(a.tier - targetWord.tier) - Math.abs(b.tier - targetWord.tier);
+        }
+        return Math.abs(a.tier - targetWord.tier) - Math.abs(b.tier - targetWord.tier);
+      });
+
+      // 優先挑選相同詞性的干擾選項，避免只靠詞性就猜出答案
+      const samePos = sortedDistractors.filter((w) => w.pos === targetWord.pos);
+      const otherPos = sortedDistractors.filter((w) => w.pos !== targetWord.pos);
+      const ranked = [...samePos.slice(0, 6), ...otherPos];
+      const distractors = shuffleArray(ranked.slice(0, 6)).slice(0, 2);
+
+      const options = shuffleArray([
+        { en: targetWord.en, isCorrect: true },
+        ...distractors.map((d) => ({ en: d.en, isCorrect: false }))
+      ]);
+
+      return {
+        zh: targetWord.zh,
+        pos: targetWord.pos,
+        answerEn: targetWord.en,
+        options
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 8. 關卡載入、回合攻防與道具技能邏輯
+     * =========================================================================
+     */
+    function initNewRun() {
+      const preset = DIFFICULTY_PRESETS[state.difficulty] || DIFFICULTY_PRESETS.normal;
+      state.stageIndex = 0;
+      state.clearedStages = new Set();
+      state.droppedLoot = null;
+      state.player.maxHp = preset.startHp;
+      state.player.hp = preset.startHp;
+      state.player.inventory = {
+        hp_potion: state.difficulty === 'easy' ? 3 : 2,
+        hp_greater: 0
+      };
+      state.stats = {
+        score: 0,
+        correct: 0,
+        totalAnswers: 0,
+        outcome: 'victory'
+      };
+      state.usedWordKeys.clear();
+      state.combo = 0;
+      state.maxCombo = 0;
+      state.mistakes = [];
+      state.skills = {
+        hint: state.difficulty === 'easy' ? 4 : state.difficulty === 'hard' ? 2 : 3,
+        freeze: state.difficulty === 'hard' ? 1 : 2
+      };
+      loadStage(0);
+    }
+
+    function resetTimer() {
+      const total = TIMER_BY_DIFF[state.difficulty] || 11;
+      state.timer.total = total;
+      state.timer.left = total;
+      state.timer.frozen = false;
+      state.timer.lastTick = Math.ceil(total);
+      state.revealIdx = null;
+      state.revealWrongIdx = null;
+    }
+
+    function nextQuestion(delayMs) {
+      state.eliminatedOptionIdx = null;
+      setTimeout(() => {
+        if (state.screen !== 'play' || state.target.resolved) return;
+        state.currentQuestion = generateQuestion(STAGES[state.stageIndex].tier);
+        resetTimer();
+        state.locked = false;
+        renderAll();
+      }, delayMs);
+    }
+
+    function useHint() {
+      if (state.screen !== 'play' || state.locked || state.target.resolved) return;
+      if (state.eliminatedOptionIdx !== null) {
+        showToast('這題已經使用過提示了！');
+        return;
+      }
+      if (state.skills.hint <= 0) {
+        showToast('💡 提示次數用完了！連擊 5 次可補充。');
+        return;
+      }
+      const wrongIdx = state.currentQuestion.options
+        .map((o, i) => (o.isCorrect ? -1 : i))
+        .filter((i) => i >= 0);
+      state.eliminatedOptionIdx = wrongIdx[Math.floor(Math.random() * wrongIdx.length)];
+      state.skills.hint -= 1;
+      SoundFX.skill();
+      spawnFloat('💡 刪去一個錯誤選項', '#7dd3fc', 62, 'text-[10px] sm:text-xs');
+      renderHudOnly();
+      renderQuestionUI();
+    }
+
+    function useFreeze() {
+      if (state.screen !== 'play' || state.locked || state.target.resolved) return;
+      if (state.timer.frozen) {
+        showToast('時間已經凍結中！');
+        return;
+      }
+      if (state.skills.freeze <= 0) {
+        showToast('❄️ 凍結次數用完了！');
+        return;
+      }
+      state.skills.freeze -= 1;
+      state.timer.frozen = true;
+      SoundFX.skill();
+      spawnFloat('❄️ 時間凍結', '#a5f3fc', 62, 'text-xs sm:text-sm');
+      renderHudOnly();
+    }
+
+    function handleTimeout() {
+      if (state.locked || state.target.resolved) return;
+      const correctIdx = state.currentQuestion.options.findIndex((o) => o.isCorrect);
+      applyWrongAnswer(correctIdx, -1, true);
+    }
+
+    function setDifficulty(nextDiff, restartRun = true) {
+      if (!DIFFICULTY_PRESETS[nextDiff]) return;
+      state.difficulty = nextDiff;
+      SoundFX.setDifficultyBgm(nextDiff);
+      const preset = DIFFICULTY_PRESETS[nextDiff];
+      if (restartRun) {
+        initNewRun();
+        showToast(`已切換為【${preset.icon} ${preset.label}】難度，從第 1 關開始！`);
+      } else {
+        renderHudOnly();
+      }
+    }
+
+    function loadStage(index) {
+      state.stageIndex = index;
+      state.locked = false;
+      state.eliminatedOptionIdx = null;
+      state.droppedLoot = null;
+      const info = STAGES[index];
+      const scaled = getScaledStageStats(info, state.difficulty);
+
+      state.target = {
+        name: info.name,
+        sprite: info.sprite,
+        type: info.type,
+        hp: scaled.maxHp,
+        maxHp: scaled.maxHp,
+        atk: scaled.atk,
+        rewardDmg: info.rewardDmg,
+        chestLoot: info.chestLoot || null,
+        resolved: false
+      };
+
+      state.currentQuestion = generateQuestion(info.tier);
+      state.animState.deathT = 0;
+      state.animState.hitFlash = 0;
+      resetTimer();
+      switchScreen('play');
+      dom.nextStageBtn.classList.add('hidden');
+      dom.pickupLootBtn.classList.add('hidden');
+      setLog(`${info.intro}（${scaled.icon} ${scaled.label}：敵方 HP ${scaled.maxHp} / ATK ${scaled.atk}）`, 'normal');
+      renderAll();
+    }
+
+    function switchScreen(name) {
+      state.screen = name;
+      if (name === 'play') {
+        SoundFX.refreshBgm();
+      }
+      if (dom.startScreen) {
+        dom.startScreen.classList.toggle('hidden', name !== 'start');
+      }
+      dom.playScreen.classList.toggle('hidden', name !== 'play');
+      dom.playScreen.classList.toggle('flex', name === 'play');
+      dom.endScreen.classList.toggle('hidden', name !== 'end');
+    }
+
+    function triggerSlashEffect() {
+      dom.slashOverlay.classList.remove('hidden');
+      dom.slashOverlay.classList.remove('anim-slash');
+      void dom.slashOverlay.offsetWidth;
+      dom.slashOverlay.classList.add('anim-slash');
+      setTimeout(() => {
+        dom.slashOverlay.classList.add('hidden');
+      }, 460);
+
+      if (dom.leftBladeHand && dom.rightBladeHand) {
+        dom.leftBladeHand.classList.remove('anim-blade-left');
+        dom.rightBladeHand.classList.remove('anim-blade-right');
+        void dom.leftBladeHand.offsetWidth;
+        dom.leftBladeHand.classList.add('anim-blade-left');
+        dom.rightBladeHand.classList.add('anim-blade-right');
+        setTimeout(() => {
+          dom.leftBladeHand.classList.remove('anim-blade-left');
+          dom.rightBladeHand.classList.remove('anim-blade-right');
+        }, 380);
+      }
+    }
+
+    function triggerTargetShake() {
+      if (!dom.dungeonCanvas) return;
+      dom.dungeonCanvas.classList.remove('anim-shake');
+      void dom.dungeonCanvas.offsetWidth;
+      dom.dungeonCanvas.classList.add('anim-shake');
+      setTimeout(() => {
+        dom.dungeonCanvas.classList.remove('anim-shake');
+      }, 440);
+    }
+
+    function triggerHurtFlash() {
+      if (dom.playerHurtTint) {
+        dom.playerHurtTint.classList.remove('hidden');
+        dom.playerHurtTint.classList.remove('anim-hurt-screen');
+        void dom.playerHurtTint.offsetWidth;
+        dom.playerHurtTint.classList.add('anim-hurt-screen');
+        setTimeout(() => {
+          if (dom.playerHurtTint) {
+            dom.playerHurtTint.classList.add('hidden');
+            dom.playerHurtTint.classList.remove('anim-hurt-screen');
+          }
+        }, 520);
+      }
+
+      if (dom.fpvViewport) {
+        const isBoss = state.target && state.target.type === 'boss';
+        const hurtClass = isBoss ? 'anim-boss-quake' : 'anim-hurt-screen';
+        dom.fpvViewport.classList.remove('anim-hurt-screen', 'anim-boss-quake');
+        void dom.fpvViewport.offsetWidth;
+        dom.fpvViewport.classList.add(hurtClass);
+        setTimeout(() => {
+          dom.fpvViewport.classList.remove('anim-hurt-screen', 'anim-boss-quake');
+        }, isBoss ? 700 : 460);
+      }
+
+      // 怪物突進動作與專屬攻擊特效
+      dom.dungeonCanvas.classList.remove('anim-enemy-lunge');
+      void dom.dungeonCanvas.offsetWidth;
+      dom.dungeonCanvas.classList.add('anim-enemy-lunge');
+      setTimeout(() => {
+        dom.dungeonCanvas.classList.remove('anim-enemy-lunge');
+      }, 480);
+
+      const isBoss = state.target && state.target.type === 'boss';
+      const spriteKind = state.target ? state.target.sprite : '';
+
+      if (isBoss && spriteKind === 'deer_monster' && dom.deerAttackOverlay) {
+        dom.deerAttackOverlay.classList.remove('hidden');
+        dom.deerAttackOverlay.classList.remove('anim-boss-blast');
+        void dom.deerAttackOverlay.offsetWidth;
+        dom.deerAttackOverlay.classList.add('anim-boss-blast');
+        setTimeout(() => {
+          dom.deerAttackOverlay.classList.add('hidden');
+        }, 740);
+      } else if (isBoss && dom.bossAttackOverlay) {
+        dom.bossAttackOverlay.classList.remove('hidden');
+        dom.bossAttackOverlay.classList.remove('anim-boss-blast');
+        void dom.bossAttackOverlay.offsetWidth;
+        dom.bossAttackOverlay.classList.add('anim-boss-blast');
+        setTimeout(() => {
+          dom.bossAttackOverlay.classList.add('hidden');
+        }, 740);
+      } else if (spriteKind === 'deer_monster' && dom.deerAttackOverlay) {
+        dom.deerAttackOverlay.classList.remove('hidden');
+        dom.deerAttackOverlay.classList.remove('anim-fx-hand');
+        void dom.deerAttackOverlay.offsetWidth;
+        dom.deerAttackOverlay.classList.add('anim-fx-hand');
+        setTimeout(() => {
+          dom.deerAttackOverlay.classList.add('hidden');
+        }, 600);
+      } else if (spriteKind === 'slime' && dom.slimeAttackOverlay) {
+        dom.slimeAttackOverlay.classList.remove('hidden');
+        dom.slimeAttackOverlay.classList.remove('anim-fx-chest');
+        void dom.slimeAttackOverlay.offsetWidth;
+        dom.slimeAttackOverlay.classList.add('anim-fx-chest');
+        setTimeout(() => {
+          dom.slimeAttackOverlay.classList.add('hidden');
+        }, 560);
+      } else if (spriteKind === 'goblin' && dom.goblinAttackOverlay) {
+        dom.goblinAttackOverlay.classList.remove('hidden');
+        dom.goblinAttackOverlay.classList.remove('anim-fx-goblin');
+        void dom.goblinAttackOverlay.offsetWidth;
+        dom.goblinAttackOverlay.classList.add('anim-fx-goblin');
+        setTimeout(() => {
+          dom.goblinAttackOverlay.classList.add('hidden');
+        }, 540);
+      } else if (spriteKind === 'skeleton' && dom.skeletonAttackOverlay) {
+        dom.skeletonAttackOverlay.classList.remove('hidden');
+        dom.skeletonAttackOverlay.classList.remove('anim-fx-skeleton');
+        void dom.skeletonAttackOverlay.offsetWidth;
+        dom.skeletonAttackOverlay.classList.add('anim-fx-skeleton');
+        setTimeout(() => {
+          dom.skeletonAttackOverlay.classList.add('hidden');
+        }, 580);
+      } else if (spriteKind === 'hand_monster' && dom.handAttackOverlay) {
+        dom.handAttackOverlay.classList.remove('hidden');
+        dom.handAttackOverlay.classList.remove('anim-fx-hand');
+        void dom.handAttackOverlay.offsetWidth;
+        dom.handAttackOverlay.classList.add('anim-fx-hand');
+        setTimeout(() => {
+          dom.handAttackOverlay.classList.add('hidden');
+        }, 600);
+      } else if (spriteKind === 'chest' && dom.chestAttackOverlay) {
+        dom.chestAttackOverlay.classList.remove('hidden');
+        dom.chestAttackOverlay.classList.remove('anim-fx-chest');
+        void dom.chestAttackOverlay.offsetWidth;
+        dom.chestAttackOverlay.classList.add('anim-fx-chest');
+        setTimeout(() => {
+          dom.chestAttackOverlay.classList.add('hidden');
+        }, 560);
+      } else if (dom.enemyAttackOverlay) {
+        dom.enemyAttackOverlay.classList.remove('hidden');
+        dom.enemyAttackOverlay.classList.remove('anim-enemy-wave');
+        void dom.enemyAttackOverlay.offsetWidth;
+        dom.enemyAttackOverlay.classList.add('anim-enemy-wave');
+        setTimeout(() => {
+          dom.enemyAttackOverlay.classList.add('hidden');
+        }, 490);
+      }
+    }
+
+    function handleSelectOption(optionIdx) {
+      if (state.locked || state.target.resolved) return;
+      const q = state.currentQuestion;
+      const chosen = q.options[optionIdx];
+      if (!chosen || state.eliminatedOptionIdx === optionIdx) return;
+
+      if (chosen.isCorrect) {
+        applyCorrectAnswer(optionIdx);
+      } else {
+        const correctIdx = q.options.findIndex((o) => o.isCorrect);
+        applyWrongAnswer(correctIdx, optionIdx, false);
+      }
+    }
+
+    function applyCorrectAnswer(optionIdx) {
+      const q = state.currentQuestion;
+      state.locked = true;
+      state.revealIdx = optionIdx;
+      state.stats.totalAnswers += 1;
+      state.stats.correct += 1;
+      state.combo += 1;
+      state.maxCombo = Math.max(state.maxCombo, state.combo);
+
+      const stageInfo = STAGES[state.stageIndex];
+      const scaled = getScaledStageStats(stageInfo, state.difficulty);
+      const timeRatio = state.timer.left / state.timer.total;
+      const isCrit = timeRatio >= 0.5;
+      const mult = comboMultiplier() * (isCrit ? 1.5 : 1);
+
+      const baseScore = 100 + stageInfo.tier * 50 + (stageInfo.type === 'boss' ? 100 : 0);
+      const speedBonus = Math.round(timeRatio * 60);
+      const gainedScore = Math.max(10, Math.round((baseScore + speedBonus) * scaled.scoreMult * comboMultiplier()));
+      state.stats.score += gainedScore;
+
+      const dmg = Math.round(state.target.rewardDmg * mult);
+
+      if (stageInfo.type === 'boss') SoundFX.bossHit();
+      else SoundFX.attackHit();
+      if (state.combo >= 2) SoundFX.combo(state.combo);
+      if (isCrit) SoundFX.crit();
+      speakWord(q.answerEn);
+
+      triggerSlashEffect();
+      triggerTargetShake();
+      state.animState.hitFlash = 0.14;
+      PixelRenderer.spawnParticles(isCrit ? 26 : 14, isCrit ? ['#fde047', '#fb923c', '#ffffff', '#f43f5e'] : ['#fcd34d', '#ffffff', '#fbbf24']);
+
+      spawnFloat(`-${dmg}`, isCrit ? '#fde047' : '#ffffff', 36, isCrit ? 'text-2xl sm:text-4xl' : 'text-lg sm:text-2xl');
+      spawnFloat(`+${gainedScore}`, '#6ee7b7', 52, 'text-xs sm:text-sm');
+      if (isCrit) showBanner('CRITICAL!', '#fde047');
+      else if (state.combo >= 3) showBanner(`${state.combo} COMBO!`, '#fb923c');
+
+      if (state.combo > 0 && state.combo % 5 === 0) {
+        state.skills.hint += 1;
+        if (state.combo % 10 === 0) state.skills.freeze += 1;
+        showToast(state.combo % 10 === 0 ? `🔥 ${state.combo} 連擊！獲得 💡+1、❄️+1` : `🔥 ${state.combo} 連擊！獲得 💡 提示 +1`);
+      }
+
+      state.target.hp = Math.max(0, state.target.hp - dmg);
+
+      if (state.target.hp <= 0) {
+        state.animState.deathT = 0.0001;
+        PixelRenderer.spawnParticles(40, ['#fde047', '#fbbf24', '#f59e0b', '#ffffff'], { speed: 0.8, lift: 0.5, size: 5 });
+        completeStageSuccess();
+      } else {
+        setLog(
+          `${isCrit ? '⚡ 暴擊！' : '答對了！'}「${q.zh} = ${q.answerEn}」造成 ${dmg} 點傷害${state.combo >= 2 ? `（${state.combo} 連擊 ×${comboMultiplier().toFixed(2)}）` : ''}`,
+          'good'
+        );
+        renderQuestionUI();
+        nextQuestion(700);
+      }
+      renderHudOnly();
+      pulseCombo();
+    }
+
+    function applyWrongAnswer(correctIdx, wrongIdx, isTimeout) {
+      const q = state.currentQuestion;
+      state.locked = true;
+      state.revealIdx = correctIdx;
+      state.revealWrongIdx = wrongIdx >= 0 ? wrongIdx : null;
+      state.stats.totalAnswers += 1;
+
+      const lostCombo = state.combo;
+      state.combo = 0;
+      if (!state.mistakes.some((m) => m.en === q.answerEn)) {
+        state.mistakes.push({ zh: q.zh, en: q.answerEn, pos: q.pos });
+      }
+
+      SoundFX.hurt();
+      triggerHurtFlash();
+      const penaltyScore = 50;
+      state.stats.score = Math.max(0, state.stats.score - penaltyScore);
+      const enemyDmg = state.target.atk;
+      state.player.hp = Math.max(0, state.player.hp - enemyDmg);
+      spawnFloat(`-${enemyDmg} HP`, '#fb7185', 70, 'text-base sm:text-xl');
+      if (lostCombo >= 3) spawnFloat(`COMBO 中斷`, '#94a3b8', 56, 'text-[10px] sm:text-xs');
+
+      const attackerName =
+        state.target.type === 'chest' ? `寶箱守衛機關（${state.target.name}）` : state.target.name;
+
+      setLog(
+        `${isTimeout ? '⏰ 時間到！' : '答錯了！'}正確答案是「${q.answerEn}」。${attackerName} 發動攻擊，你受到 ${enemyDmg} 點傷害！`,
+        'bad'
+      );
+
+      renderHudOnly();
+      renderQuestionUI();
+      pulseCombo();
+
+      if (state.player.hp <= 0) {
+        setTimeout(() => finishGame('defeat'), 900);
+        return;
+      }
+      nextQuestion(1300);
+    }
+
+    function pulseCombo() {
+      if (!dom.comboBadge) return;
+      dom.comboBadge.classList.remove('combo-pop');
+      void dom.comboBadge.offsetWidth;
+      dom.comboBadge.classList.add('combo-pop');
+    }
+
+    function completeStageSuccess() {
+      state.target.resolved = true;
+      state.locked = false;
+      state.clearedStages.add(state.stageIndex);
+
+      const stageInfo = STAGES[state.stageIndex];
+      if (stageInfo.type === 'chest' && stageInfo.chestLoot) {
+        SoundFX.chestOpen();
+        const itemDef = ITEMS_CATALOG[stageInfo.chestLoot.itemId];
+        state.droppedLoot = {
+          itemId: stageInfo.chestLoot.itemId,
+          label: stageInfo.chestLoot.label,
+          type: itemDef ? itemDef.type : 'hp'
+        };
+        dom.pickupLootBtn.classList.remove('hidden');
+        dom.nextStageBtn.classList.add('hidden');
+        setLog(
+          `✨ 寶箱怪已被擊敗，地上掉落了【${stageInfo.chestLoot.label}】！點擊「撿起掉落道具」收進背包！`,
+          'good'
+        );
+      } else {
+        SoundFX.chestOpen();
+        const healAmt = stageInfo.type === 'boss' ? 25 : 8;
+        const before = state.player.hp;
+        state.player.hp = Math.min(state.player.maxHp, state.player.hp + healAmt);
+        const healed = state.player.hp - before;
+        setLog(
+          `🎉 擊敗了 ${state.target.name}！第 ${stageInfo.stage} 關突破完成！${healed > 0 ? `（戰後休息回復 ${healed} HP）` : ''}`,
+          'good'
+        );
+        if (healed > 0) setTimeout(() => spawnFloat(`+${healed} HP`, '#86efac', 70, 'text-sm sm:text-lg'), 500);
+      }
+      showBanner(stageInfo.type === 'boss' ? 'BOSS DOWN!' : 'STAGE CLEAR!', stageInfo.type === 'boss' ? '#f0abfc' : '#6ee7b7');
+
+      renderAll();
+
+      if (!state.droppedLoot) {
+        if (state.stageIndex === STAGES.length - 1) {
+          setTimeout(() => {
+            finishGame('victory');
+          }, 1000);
+        } else {
+          dom.nextStageBtn.classList.remove('hidden');
+        }
+      }
+    }
+
+    function pickupDroppedLoot() {
+      if (!state.droppedLoot) return;
+      const loot = state.droppedLoot;
+      state.player.inventory[loot.itemId] = (state.player.inventory[loot.itemId] || 0) + 1;
+      state.droppedLoot = null;
+      dom.pickupLootBtn.classList.add('hidden');
+      SoundFX.heal();
+      showToast(`已撿起【${loot.label}】，放入背包！`);
+      setLog(`🎒 成功撿起【${loot.label}】，可隨時點擊左下角「背包」使用！`, 'good');
+      renderHudOnly();
+
+      if (state.stageIndex === STAGES.length - 1) {
+        setTimeout(() => {
+          finishGame('victory');
+        }, 800);
+      } else {
+        dom.nextStageBtn.classList.remove('hidden');
+      }
+    }
+
+    function useItem(itemId) {
+      if (state.screen !== 'play') return;
+      const count = state.player.inventory[itemId] || 0;
+      const item = ITEMS_CATALOG[itemId];
+      if (!item || count <= 0) {
+        showToast('該道具數量不足！');
+        return;
+      }
+
+      if (item.type === 'hp' && state.player.hp >= state.player.maxHp) {
+        showToast('生命值已滿，無需使用補血道具！');
+        return;
+      }
+
+      state.player.inventory[itemId] -= 1;
+      SoundFX.heal();
+
+      const before = state.player.hp;
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + item.amount);
+      setLog(`🧪 使用了【${item.name}】，恢復了 ${state.player.hp - before} 點生命 (HP)！`, 'good');
+
+      renderHudOnly();
+    }
+
+    function finishGame(outcome) {
+      state.stats.outcome = outcome;
+      switchScreen('end');
+
+      const acc =
+        state.stats.totalAnswers > 0
+          ? Math.round((state.stats.correct / state.stats.totalAnswers) * 100)
+          : 0;
+      dom.statScore.textContent = `${state.stats.score}`;
+      dom.statStage.textContent = `${state.stageIndex + 1} / ${STAGES.length}`;
+      dom.statAccuracy.textContent = `${acc}%`;
+      dom.statHp.textContent = `${state.player.hp}`;
+      if (dom.statCombo) dom.statCombo.textContent = `${state.maxCombo}`;
+
+      // 評等
+      const stageRatio = (state.stageIndex + (outcome === 'victory' ? 1 : 0)) / STAGES.length;
+      const rankScore = acc * 0.6 + stageRatio * 100 * 0.4;
+      const rank = outcome !== 'victory' ? (rankScore >= 60 ? 'B' : rankScore >= 40 ? 'C' : 'D')
+        : rankScore >= 95 ? 'S' : rankScore >= 85 ? 'A' : rankScore >= 70 ? 'B' : 'C';
+      if (dom.endRank) dom.endRank.textContent = `RANK ${rank}`;
+
+      // 最高分紀錄
+      const preset = DIFFICULTY_PRESETS[state.difficulty];
+      const prevBest = readBest(state.difficulty);
+      if (dom.bestScoreLine) {
+        if (state.stats.score > prevBest) {
+          writeBest(state.difficulty, state.stats.score);
+          dom.bestScoreLine.textContent = `🏅 刷新【${preset.label}】最高分紀錄！（之前：${prevBest}）`;
+        } else {
+          dom.bestScoreLine.textContent = `【${preset.label}】最高分：${prevBest}`;
+        }
+      }
+
+      // 錯題複習清單
+      if (dom.mistakeList) {
+        dom.mistakeList.innerHTML = '';
+        if (state.mistakes.length === 0) {
+          dom.mistakeList.innerHTML = '<span class="text-emerald-300 font-bold">全部答對，沒有錯題！🎉</span>';
+        } else {
+          state.mistakes.forEach((m) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'px-2.5 py-1.5 rounded-lg bg-slate-900 border-2 border-rose-400/60 hover:border-amber-300 text-left';
+            b.innerHTML = `<span class="font-black text-amber-200">${m.en}</span> <span class="text-purple-300">${m.pos}</span> <span class="text-slate-200">${m.zh}</span> 🔈`;
+            b.addEventListener('click', () => speakWord(m.en));
+            dom.mistakeList.appendChild(b);
+          });
+        }
+      }
+
+      if (outcome === 'victory') {
+        SoundFX.victory();
+        dom.endIcon.textContent = '👑';
+        dom.endTitle.textContent = '恭喜制霸 12 關地下城！';
+        dom.endSummary.textContent =
+          '你憑藉深厚的單字實力擊退了三隻深淵 Boss 並開啟地牢寶箱，成功逃出地下城迷宮！';
+      } else {
+        SoundFX.defeat();
+        dom.endIcon.textContent = '💀';
+        dom.endTitle.textContent = '勇者倒下了...';
+        dom.endSummary.textContent =
+          `你在第 ${state.stageIndex + 1} 關「${STAGES[state.stageIndex].title}」遭遇強大攻勢，已無法原地復活，請從第 1 關重新開始！`;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 10. 畫面更新與動畫迴圈
+     * =========================================================================
+     */
+    function renderStageStrip() {
+      dom.progressText.textContent = `${state.clearedStages.size} / ${STAGES.length} 通關`;
+      dom.stageNodeTrack.innerHTML = '';
+
+      STAGES.forEach((s, idx) => {
+        const isCurrent = state.screen === 'play' && state.stageIndex === idx;
+        const isCleared = state.clearedStages.has(idx);
+        const isBoss = s.type === 'boss';
+        const isChest = s.type === 'chest';
+
+        const node = document.createElement('div');
+        let circleCls =
+          'w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[11px] sm:text-xs font-black border-2 shrink-0 ';
+
+        if (isCurrent) {
+          circleCls += 'bg-amber-400 text-slate-950 border-white ring-2 ring-amber-300 scale-110 ';
+        } else if (isCleared) {
+          circleCls += 'bg-emerald-500 text-slate-950 border-emerald-200 ';
+        } else if (isBoss) {
+          circleCls += 'bg-rose-950 text-rose-200 border-rose-400 ';
+        } else if (isChest) {
+          circleCls += 'bg-sky-950 text-sky-200 border-sky-400 ';
+        } else {
+          circleCls += 'bg-slate-900 text-slate-300 border-slate-500 ';
+        }
+
+        node.className = circleCls;
+        node.textContent = isBoss ? `${s.stage}★` : `${s.stage}`;
+        node.title = `第 ${s.stage} 關：${s.title}（${s.name}）`;
+        dom.stageNodeTrack.appendChild(node);
+
+        if (idx < STAGES.length - 1) {
+          const connector = document.createElement('div');
+          connector.className =
+            'h-0.5 flex-1 min-w-[6px] ' +
+            (isCleared ? 'bg-emerald-400' : 'bg-slate-600/80');
+          dom.stageNodeTrack.appendChild(connector);
+        }
+      });
+    }
+
+    function renderHudOnly() {
+      const p = state.player;
+      const preset = DIFFICULTY_PRESETS[state.difficulty] || DIFFICULTY_PRESETS.normal;
+      if (dom.scoreBadge) dom.scoreBadge.textContent = `積分：${state.stats.score}`;
+      if (dom.difficultyCycleBtn) {
+        dom.difficultyCycleBtn.textContent = `${preset.icon} 難度：${preset.label}`;
+      }
+      if (dom.difficultySelectorGroup) {
+        dom.difficultySelectorGroup.querySelectorAll('.diff-choice-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-diff') === state.difficulty;
+          btn.classList.toggle('ring-2', active);
+          btn.classList.toggle('ring-amber-300', active);
+          btn.classList.toggle('brightness-125', active);
+          btn.classList.toggle('opacity-75', !active);
+        });
+      }
+      updateTopTwoRowsSummary();
+      if (dom.playerHpText) dom.playerHpText.textContent = `${p.hp} / ${p.maxHp}`;
+      if (dom.playerHpBar) dom.playerHpBar.style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
+
+      // 更新道具列表
+      if (dom.inventoryGrid) {
+        dom.inventoryGrid.innerHTML = '';
+        Object.values(ITEMS_CATALOG).forEach((item) => {
+          const qty = p.inventory[item.id] || 0;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = qty <= 0;
+          const icon = item.id === 'hp_greater' ? '🍷' : '🧪';
+          btn.className = `pixel-btn px-3 py-2 flex items-center gap-1.5 ${item.btnClass}`;
+          btn.innerHTML = `
+            <span class="text-lg leading-none">${icon}</span>
+            <span class="font-pixel text-[10px]">x${qty}</span>
+          `;
+          btn.setAttribute('aria-label', `${item.name} (${item.effectText}) x${qty}`);
+          btn.title = `${item.name}（${item.effectText}），剩餘 ${qty} 個`;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            useItem(item.id);
+          });
+          dom.inventoryGrid.appendChild(btn);
+        });
+      }
+
+      // 目標血量文字
+      const t = state.target;
+      if (t) {
+        if (dom.targetNameInline) dom.targetNameInline.textContent = t.name;
+        if (dom.targetHpInline) dom.targetHpInline.textContent = `${t.hp}/${t.maxHp}`;
+        const pct = Math.max(0, (t.hp / t.maxHp) * 100);
+        if (dom.enemyHpName) dom.enemyHpName.textContent = t.name;
+        if (dom.enemyHpText) dom.enemyHpText.textContent = `${t.hp}/${t.maxHp}`;
+        if (dom.enemyHpBar) dom.enemyHpBar.style.width = `${pct}%`;
+        if (dom.enemyHpLag) dom.enemyHpLag.style.width = `${pct}%`;
+      }
+
+      // 連擊徽章
+      if (dom.comboBadge) {
+        const c = state.combo;
+        dom.comboBadge.textContent = c >= 2 ? `COMBO x${c} ・ ${comboMultiplier().toFixed(2)}倍` : `COMBO x${c}`;
+        dom.comboBadge.className =
+          'px-2.5 py-1 rounded-full border-2 font-pixel text-[10px] ' +
+          (c >= 5
+            ? 'bg-red-900 border-orange-300 text-amber-200 combo-hot'
+            : c >= 2
+            ? 'bg-orange-900 border-orange-400 text-orange-100'
+            : 'bg-slate-900 border-slate-600 text-slate-400');
+      }
+
+      // 技能次數
+      if (dom.hintCount) dom.hintCount.textContent = `${state.skills.hint}`;
+      if (dom.freezeCount) dom.freezeCount.textContent = `${state.skills.freeze}`;
+      if (dom.hintSkillBtn) dom.hintSkillBtn.disabled = state.skills.hint <= 0;
+      if (dom.freezeSkillBtn) dom.freezeSkillBtn.disabled = state.skills.freeze <= 0 || state.timer.frozen;
+
+      // 低血量警告
+      if (dom.fpvViewport) dom.fpvViewport.classList.toggle('low-hp-warn', p.hp > 0 && p.hp / p.maxHp <= 0.3);
+    }
+
+    function renderTimer() {
+      if (!dom.timerFill) return;
+      const ratio = Math.max(0, state.timer.left / state.timer.total);
+      dom.timerFill.style.width = `${ratio * 100}%`;
+      const color = state.timer.frozen
+        ? 'bg-cyan-200'
+        : ratio >= 0.5
+        ? 'bg-amber-300'
+        : ratio >= 0.25
+        ? 'bg-sky-400'
+        : 'bg-rose-500';
+      dom.timerFill.className = `timer-fill ${color}`;
+      dom.timerText.textContent = state.timer.frozen ? '❄️' : state.timer.left.toFixed(1);
+    }
+
+    function renderQuestionUI() {
+      const q = state.currentQuestion;
+      if (!q) return;
+
+      if (dom.chinesePrompt) dom.chinesePrompt.textContent = q.zh;
+      if (dom.chinesePosHint) {
+        dom.chinesePosHint.textContent = `(${q.pos})`;
+      }
+
+      const slots = [dom.bubbleSlot0, dom.bubbleSlot1, dom.bubbleSlot2];
+      slots.forEach((slot) => {
+        if (slot) slot.innerHTML = '';
+      });
+
+      q.options.forEach((opt, idx) => {
+        const slot = slots[idx];
+        if (!slot) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isEliminated = state.eliminatedOptionIdx === idx;
+        btn.disabled = state.locked || state.target.resolved || isEliminated;
+        const revealCls =
+          state.revealIdx === idx ? ' bubble-correct' : state.revealWrongIdx === idx ? ' bubble-wrong' : '';
+        btn.className =
+          'oval-choice-bubble w-full px-4 py-2 sm:px-5 sm:py-2.5 flex items-center justify-center gap-2 text-xs sm:text-sm font-bold ' +
+          (isEliminated
+            ? 'opacity-40 line-through border-slate-600 text-slate-400'
+            : 'text-amber-200') + revealCls;
+
+        btn.innerHTML = `
+          <span class="px-1.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 font-pixel text-[10px] text-amber-300">${idx + 1}</span>
+          <span class="tracking-wide">${opt.en}</span>
+        `;
+
+        btn.addEventListener('click', () => handleSelectOption(idx));
+        slot.appendChild(btn);
+      });
+    }
+
+    function renderAll() {
+      const info = STAGES[state.stageIndex];
+      dom.stageBadge.textContent = `關卡：${info.stage} / ${STAGES.length}`;
+      updateTopTwoRowsSummary();
+      dom.stageTypeTag.textContent =
+        info.type === 'boss'
+          ? `第 ${info.stage} 關・BOSS`
+          : info.type === 'chest'
+          ? `第 ${info.stage} 關・寶箱`
+          : `第 ${info.stage} 關・小怪`;
+      dom.stageTypeTag.className =
+        'px-2.5 py-1 rounded text-xs font-bold border bg-black/80 ' +
+        (info.type === 'boss'
+          ? 'text-fuchsia-300 border-fuchsia-400'
+          : info.type === 'chest'
+          ? 'text-sky-300 border-sky-400'
+          : 'text-amber-300 border-amber-400');
+
+      dom.stageTitleTag.textContent = info.title;
+
+      renderStageStrip();
+      renderHudOnly();
+      renderQuestionUI();
+    }
+
+    // 綁定按鈕事件
+    if (dom.difficultyCycleBtn) {
+      dom.difficultyCycleBtn.addEventListener('click', () => {
+        SoundFX.click();
+        const curIdx = DIFFICULTY_ORDER.indexOf(state.difficulty);
+        const nextDiff = DIFFICULTY_ORDER[(curIdx + 1) % DIFFICULTY_ORDER.length];
+        setDifficulty(nextDiff, true);
+      });
+    }
+
+    if (dom.difficultySelectorGroup) {
+      dom.difficultySelectorGroup.querySelectorAll('.diff-choice-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          const chosenDiff = btn.getAttribute('data-diff');
+          if (chosenDiff && chosenDiff !== state.difficulty) {
+            setDifficulty(chosenDiff, true);
+          }
+        });
+      });
+    }
+
+    if (dom.toggleTopTwoRowsBtn) {
+      dom.toggleTopTwoRowsBtn.addEventListener('click', () => {
+        SoundFX.click();
+        const isOpen = dom.toggleTopTwoRowsBtn.getAttribute('aria-expanded') === 'true';
+        setTopTwoRowsOpen(!isOpen);
+      });
+    }
+
+    dom.openRulesBtn.addEventListener('click', () => {
+      SoundFX.click();
+      setRulesModalOpen(true);
+    });
+
+    dom.closeRulesStartBtn.addEventListener('click', () => {
+      SoundFX.click();
+      setRulesModalOpen(false);
+    });
+
+    dom.soundToggleBtn.addEventListener('click', () => {
+      const on = SoundFX.toggle();
+      dom.soundToggleBtn.textContent = on ? '🔊 8-Bit 音效：開' : '🔇 8-Bit 音效：關';
+    });
+
+    dom.restartTopBtn.addEventListener('click', () => {
+      SoundFX.click();
+      initNewRun();
+      showToast('已重置並回到第 1 關！');
+    });
+
+    dom.nextStageBtn.addEventListener('click', () => {
+      SoundFX.click();
+      if (state.stageIndex < STAGES.length - 1) {
+        state.locked = false;
+        setBagOpen(false);
+        loadStage(state.stageIndex + 1);
+      }
+    });
+
+    dom.hintSkillBtn.addEventListener('click', () => useHint());
+    dom.freezeSkillBtn.addEventListener('click', () => useFreeze());
+
+    dom.pickupLootBtn.addEventListener('click', () => {
+      SoundFX.click();
+      pickupDroppedLoot();
+    });
+
+    dom.closeBagBtn.addEventListener('click', () => {
+      SoundFX.click();
+      setBagOpen(false);
+    });
+
+    dom.toggleBagBtn.addEventListener('click', () => {
+      SoundFX.click();
+      const isCurrentlyOpen = dom.toggleBagBtn.getAttribute('aria-expanded') === 'true';
+      setBagOpen(!isCurrentlyOpen);
+    });
+
+    dom.playAgainBtn.addEventListener('click', () => {
+      SoundFX.click();
+      initNewRun();
+    });
+
+    // 鍵盤快捷鍵支援（1/2/3 或 A/B/C 選擇英文單字選項）
+    window.addEventListener('keydown', (e) => {
+      if (state.screen !== 'play' || state.locked || state.target.resolved) return;
+      const key = e.key.toLowerCase();
+      if (key === '1' || key === 'a') handleSelectOption(0);
+      else if (key === '2' || key === 'b') handleSelectOption(1);
+      else if (key === '3' || key === 'c') handleSelectOption(2);
+      else if (key === 'h') useHint();
+      else if (key === 'f') useFreeze();
+    });
+
+    // 動畫主迴圈（重繪第一人稱像素地下城與火把光影）
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+      state.animState.torchPhase += dt;
+      const safeDt = Math.min(dt, 0.1);
+      PixelRenderer.updateParticles(safeDt);
+      if (state.animState.hitFlash > 0) state.animState.hitFlash -= safeDt;
+      if (state.animState.deathT > 0 && state.animState.deathT < 1) {
+        state.animState.deathT = Math.min(1, state.animState.deathT + safeDt * 1.4);
+      }
+
+      // 答題倒數（規則視窗開啟時暫停）
+      const rulesOpen = dom.rulesModal && !dom.rulesModal.classList.contains('hidden');
+      if (
+        state.screen === 'play' && !rulesOpen && !state.locked &&
+        state.target && !state.target.resolved && !state.timer.frozen
+      ) {
+        state.timer.left = Math.max(0, state.timer.left - safeDt);
+        const sec = Math.ceil(state.timer.left);
+        if (sec <= 3 && sec < state.timer.lastTick && sec > 0) SoundFX.tick();
+        state.timer.lastTick = sec;
+        if (state.timer.left <= 0) handleTimeout();
+      }
+      if (state.screen === 'play') renderTimer();
+
+      if (state.screen === 'play') {
+        PixelRenderer.renderDungeon(
+          dom.dungeonCanvas,
+          STAGES[state.stageIndex],
+          state.target,
+          state.animState.torchPhase,
+          state.droppedLoot
+        );
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', () => {
+      if (state.screen === 'play') {
+        PixelRenderer.renderDungeon(
+          dom.dungeonCanvas,
+          STAGES[state.stageIndex],
+          state.target,
+          state.animState.torchPhase,
+          state.droppedLoot
+        );
+      }
+    });
+
+    // 初始化畫面（直接進入地下城關卡，並自動跳出規則說明視窗）
+    initNewRun();
+    SoundFX.setDifficultyBgm(state.difficulty);
+    setRulesModalOpen(true);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
